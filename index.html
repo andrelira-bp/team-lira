@@ -1453,13 +1453,15 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
         <div id="prof-photo-remove" onclick="removeProfPhoto()" style="font-size:11px;color:var(--gray);cursor:pointer;margin-top:4px;text-decoration:underline">remover foto</div>
       </div>
       </div>
-      <div id="notif-bell" style="display:none;cursor:pointer;font-size:24px;position:relative" onclick="showAdminTab('ranking')">
+      <div id="notif-bell" style="display:none;cursor:pointer;font-size:24px;position:relative" onclick="showAdminTab('clientes')">
         🔔<span class="notif-dot"></span>
       </div>
     </div>
     <div class="admin-tabs">
-      <div class="admin-tab active" onclick="showAdminTab('ranking')" id="atab-ranking">Ranking</div>
-      <div class="admin-tab" onclick="showAdminTab('agenda')" id="atab-agenda">Agenda</div>
+      <div class="admin-tab active" onclick="showAdminTab('resumo')" id="atab-resumo">Resumo</div>
+      <div class="admin-tab" onclick="showAdminTab('ranking')" id="atab-ranking">Ranking</div>
+      <div class="admin-tab" onclick="showAdminTab('clientes')" id="atab-clientes">Clientes</div>
+      <div class="admin-tab" onclick="showAdminTab('agenda')" id="atab-agenda">Compromissos</div>
       <div class="admin-tab" onclick="showAdminTab('treinos')" id="atab-treinos">Treinos</div>
       <div class="admin-tab" onclick="showAdminTab('acomp')" id="atab-acomp">Acompanhamento</div>
       <div class="admin-tab" onclick="showAdminTab('nutri')" id="atab-nutri">Nutrição</div>
@@ -1468,21 +1470,31 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
       <div class="admin-tab" onclick="showAdminTab('chat')" id="atab-chat">Chat</div>
       <div class="admin-tab" onclick="showAdminTab('msgs')" id="atab-msgs">Mensagens</div>
     </div>
-    <div class="admin-grid">
+    <div class="admin-grid" id="admin-stats">
       <div class="admin-stat"><div class="admin-stat-num" id="a-total">—</div><div class="admin-stat-label" data-i18n="adminTotalStudents">Total alunos</div></div>
       <div class="admin-stat"><div class="admin-stat-num" id="a-active">—</div><div class="admin-stat-label" data-i18n="activeToday">Ativos hoje</div></div>
       <div class="admin-stat"><div class="admin-stat-num" id="a-avg">—</div><div class="admin-stat-label" data-i18n="adminAvgPts">Média pontos</div></div>
       <div class="admin-stat"><div class="admin-stat-num" id="a-treinos">—</div><div class="admin-stat-label" id="a-treinos-label" data-i18n="workoutsToday">Treinos hoje</div></div>
     </div>
     <div class="card" id="admin-today"></div>
-    <div class="card" id="admin-ranking-card">
+    <div class="card hidden" id="admin-rankview-card">
       <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
-        <span id="admin-card-title" data-i18n="adminRankTitle">🏆 Ranking completo</span>
+        <span>🏆 Ranking</span>
+        <span style="cursor:pointer;color:var(--gold);font-size:12px" onclick="loadAdminData()">↻ Atualizar</span>
+      </div>
+      <div class="seg" style="margin-bottom:14px"><button type="button" class="on" id="rv-month" onclick="setAdminRank('month')">Ranking do mês</button><button type="button" id="rv-total" onclick="setAdminRank('total')">Ranking geral</button></div>
+      <div id="admin-rankview"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+          <button onclick="adminForceMonthlyReset()" style="background:transparent;color:#d9534f;border:1px solid #d9534f;border-radius:0;padding:6px 10px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-family:var(--body);cursor:pointer">🔄 Zerar Mês</button>
+          <button onclick="adminFixHallOfFame()" style="background:transparent;color:var(--gold);border:1px solid var(--gold-dim);border-radius:0;padding:6px 10px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-family:var(--body);cursor:pointer">🏆 Corrigir Hall</button>
+          <button onclick="adminSetRankOrder()" style="background:transparent;color:var(--gold);border:1px solid var(--gold-dim);border-radius:0;padding:6px 10px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-family:var(--body);cursor:pointer">🔢 Desempate</button>
+      </div>
+    </div>
+    <div class="card hidden" id="admin-ranking-card">
+      <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
+        <span id="admin-card-title">👥 Clientes</span>
         <div style="display:flex;gap:8px;align-items:center">
           <span style="cursor:pointer;color:var(--gold);font-size:12px" onclick="loadAdminData()">↻ Atualizar</span>
-          <button onclick="adminForceMonthlyReset()" style="background:transparent;color:#d9534f;border:1px solid #d9534f;border-radius:0;padding:6px 10px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-family:var(--body);cursor:pointer" data-i18n="adminResetMonth">🔄 Zerar Mês</button>
-          <button onclick="adminFixHallOfFame()" style="background:transparent;color:var(--gold);border:1px solid var(--gold-dim);border-radius:0;padding:6px 10px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-family:var(--body);cursor:pointer" data-i18n="fixHallBtn">🏆 Corrigir Hall</button>
-          <button onclick="adminSetRankOrder()" style="background:transparent;color:var(--gold);border:1px solid var(--gold-dim);border-radius:0;padding:6px 10px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-family:var(--body);cursor:pointer" data-i18n="tiebreakBtn">🔢 Desempate</button>
         </div>
       </div>
       <div class="search-bar">
@@ -1497,7 +1509,7 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
       </div>
       <div id="admin-loading" style="text-align:center;padding:20px;color:var(--gray)">Carregando...</div>
       <table class="admin-table hidden" id="admin-table">
-        <thead><tr><th>#</th><th></th><th>Aluno</th><th>Pts</th><th>🔥</th><th>Ação</th></tr></thead>
+        <thead><tr><th></th><th></th><th>Aluno</th><th>Pts</th><th>🔥</th><th>Ação</th></tr></thead>
         <tbody id="admin-tbody"></tbody>
       </table>
     </div>
@@ -2991,7 +3003,8 @@ async function loadAdminData() {
     document.getElementById('a-avg').textContent=avg;
     document.getElementById('a-treinos').textContent=pending > 0 ? pending : treinosHoje;
     document.getElementById('a-treinos-label').textContent=pending > 0 ? t('adminWaitingApproval') : t('workoutsToday');
-    document.getElementById('admin-tbody').innerHTML=all.map((u,i)=>{
+    window.ADM_USERS = all; renderAdminRank();
+    document.getElementById('admin-tbody').innerHTML=[...all].sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map((u,i)=>{
       const c=checkinMap[u.uid];
       const checks=Object.keys(c).length;
       const sc=checks>=3?'active':checks>0?'idle':'inactive';
@@ -3018,7 +3031,7 @@ async function loadAdminData() {
         : '<div style="width:32px;height:32px;border-radius:50%;background:var(--dark3);border:2px solid #444;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">' + u.name.charAt(0).toUpperCase() + '</div>';
       return `<tr style="${rowStyle}cursor:pointer" onclick="openStudentModal('${u.uid}')" 
         data-name="${u.name.toLowerCase()}" data-status="${u.status||'approved'}" data-lastseen="${lastSeen}">
-        <td style="color:var(--gold);font-weight:700">${isPending ? '⏳' : isBlocked ? '🚫' : i+1}</td>
+        <td style="color:var(--gold);font-weight:700">${isPending ? '⏳' : isBlocked ? '🚫' : ''}</td>
         <td style="padding:6px 4px">${avatarHtml}</td>
         <td style="font-weight:600">${u.name.split(' ')[0]} ${isPending ? '<span style="color:#f5a623;font-size:10px">(pendente)</span>' : isBlocked ? '<span style="color:#e53935;font-size:10px">(bloqueado)</span>' : seenBadge}</td>
         <td style="color:var(--gold);font-weight:700">${(u.points||0).toLocaleString()}</td>
@@ -3478,18 +3491,41 @@ window.modalSendMsg=modalSendMsg;
 window.confirmSendMsg=confirmSendMsg;
 
 // ===== ADMIN TABS =====
+let adminRankMode = 'month';
+function setAdminRank(m) { adminRankMode = m; renderAdminRank(); }
+window.setAdminRank = setAdminRank;
+function renderAdminRank() {
+  const box = document.getElementById('admin-rankview'); if(!box) return;
+  document.getElementById('rv-month').classList.toggle('on', adminRankMode==='month');
+  document.getElementById('rv-total').classList.toggle('on', adminRankMode==='total');
+  const key = adminRankMode==='month' ? 'monthlyPoints' : 'points';
+  const list = (window.ADM_USERS||[]).filter(u => u.status!=='deleted' && u.status!=='pending' && u.status!=='blocked')
+    .sort((a,b) => (b[key]||0)-(a[key]||0) || (a.name||'').localeCompare(b.name||''));
+  if(!list.length) { box.innerHTML = '<div style="color:var(--gray);font-size:13px;text-align:center;padding:16px">Sem alunos para mostrar.</div>'; return; }
+  box.innerHTML = list.map((u,i) => {
+    const av = u.photoURL ? '<img src="'+u.photoURL+'" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--gold-dim)">'
+      : '<div style="width:34px;height:34px;border-radius:50%;background:var(--dark3);border:2px solid #444;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">'+(u.name||'?').charAt(0).toUpperCase()+'</div>';
+    const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1);
+    return '<div onclick="openStudentModal(\''+u.uid+'\')" style="display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid #222;cursor:pointer">'
+      + '<div style="width:28px;text-align:center;color:var(--gold);font-weight:700">'+medal+'</div>' + av
+      + '<div style="flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escapeHtml((u.name||'').split(' ')[0])+'</div>'
+      + '<div style="color:var(--gold);font-weight:700">'+(u[key]||0).toLocaleString()+' <span style="font-size:10px;color:var(--gray)">pts</span></div></div>';
+  }).join('');
+}
+window.renderAdminRank = renderAdminRank;
 function showAdminTab(tab) {
-  ['ranking','agenda','treinos','acomp','nutri','weekly','feed','chat','msgs'].forEach(t => {
+  ['resumo','ranking','clientes','agenda','treinos','acomp','nutri','weekly','feed','chat','msgs'].forEach(t => {
     const el = document.getElementById('atab-'+t);
     if(el) el.classList.toggle('active', t===tab);
   });
   ['agenda','acomp','nutri'].forEach(k => { const s = document.getElementById('admin-'+k+'-section'); if(s) s.classList.toggle('hidden', tab!==k); });
-  const todayCard = document.getElementById('admin-today'); if(todayCard) todayCard.classList.toggle('hidden', tab!=='ranking');
+  const todayCard = document.getElementById('admin-today'); if(todayCard) todayCard.classList.toggle('hidden', tab!=='resumo');
+  const stats = document.getElementById('admin-stats'); if(stats) stats.classList.toggle('hidden', tab!=='resumo');
   if(window.LBX && ['agenda','acomp','nutri'].includes(tab)) window.LBX.admin(tab);
-  if(window.LBX && tab==='ranking') window.LBX.adminToday();
-  // Hide/show ranking card
+  if(window.LBX && tab==='resumo') window.LBX.adminToday();
   const rankingCard = document.getElementById('admin-ranking-card');
-  if(rankingCard) rankingCard.classList.toggle('hidden', tab!=='ranking');
+  if(rankingCard) rankingCard.classList.toggle('hidden', tab!=='clientes');
+  const rv = document.getElementById('admin-rankview-card'); if(rv) rv.classList.toggle('hidden', tab!=='ranking');
   const trSec = document.getElementById('admin-treinos-section'); if(trSec) trSec.classList.toggle('hidden', tab!=='treinos');
   document.getElementById('admin-weekly-section').classList.toggle('hidden', tab!=='weekly');
   document.getElementById('admin-msgs-section').classList.toggle('hidden', tab!=='msgs');
