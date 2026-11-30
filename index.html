@@ -1441,9 +1441,17 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
   </div>
   <div class="page-content">
     <div style="padding:12px 0 8px;display:flex;justify-content:space-between;align-items:center">
+      <div style="display:flex;align-items:center;gap:14px">
+      <div style="position:relative;flex-shrink:0">
+        <div id="admin-prof-avatar" onclick="document.getElementById('prof-photo-input').click()" title="Trocar foto de perfil" style="width:64px;height:64px;border-radius:50%;overflow:hidden;border:2px solid var(--gold);background:var(--dark3);display:flex;align-items:center;justify-content:center;cursor:pointer"><span style="font-size:20px;font-weight:700;color:var(--gold)">L</span></div>
+        <div onclick="document.getElementById('prof-photo-input').click()" style="position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#14100a;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.5)">📷</div>
+        <input type="file" id="prof-photo-input" accept="image/*" style="display:none" onchange="uploadProfPhoto(event)">
+      </div>
       <div>
         <div class="lux-title" style="font-size:36px;margin-bottom:2px"><span data-i18n="dashGreeting">Olá,</span> <em>Lira</em></div>
         <div class="lux-kicker" style="margin:2px 0 0" data-i18n="adminSub">L Body</div>
+        <div id="prof-photo-remove" onclick="removeProfPhoto()" style="font-size:11px;color:var(--gray);cursor:pointer;margin-top:4px;text-decoration:underline">remover foto</div>
+      </div>
       </div>
       <div id="notif-bell" style="display:none;cursor:pointer;font-size:24px;position:relative" onclick="showAdminTab('ranking')">
         🔔<span class="notif-dot"></span>
@@ -1970,9 +1978,35 @@ function lbPushPrompt(){
 }
 window.lbPushPrompt = lbPushPrompt;
 
+// ===== FOTO DO PROFESSOR =====
+window.lbProfPhoto = null;
+async function loadProfPhoto(){
+  try { const s = await getDoc(doc(db,'professorProfile','main')); window.lbProfPhoto = s.exists() ? (s.data().photoURL || null) : null; } catch(e){}
+  paintProfPhoto();
+}
+function paintProfPhoto(){
+  const el = document.getElementById('admin-prof-avatar'); if(!el) return;
+  el.innerHTML = window.lbProfPhoto ? '<img src="' + window.lbProfPhoto + '" style="width:100%;height:100%;object-fit:cover">' : '<span style="font-size:20px;font-weight:700;color:var(--gold)">L</span>';
+}
+async function uploadProfPhoto(event){
+  const file = event.target.files[0]; event.target.value = '';
+  if(!file) return;
+  if(file.size > 10*1024*1024){ showToast('Foto muito grande (máximo 10 MB)'); return; }
+  try {
+    const base64 = await imageToBase64(file, 300);
+    await setDoc(doc(db,'professorProfile','main'), { photoURL: base64, updatedAt: Date.now() });
+    window.lbProfPhoto = base64; paintProfPhoto(); showToast('Foto atualizada');
+  } catch(e){ showToast('Erro ao salvar a foto: ' + (e.code||e.message)); }
+}
+async function removeProfPhoto(){
+  if(!confirm('Remover a foto de perfil?')) return;
+  try { await setDoc(doc(db,'professorProfile','main'), { photoURL: null, updatedAt: Date.now() }); window.lbProfPhoto = null; paintProfPhoto(); showToast('Foto removida'); } catch(e){ showToast('Erro: ' + (e.code||e.message)); }
+}
+window.uploadProfPhoto = uploadProfPhoto; window.removeProfPhoto = removeProfPhoto; window.loadProfPhoto = loadProfPhoto;
+
 // ===== AUTH =====
 function startAdminSession() {
-  isAdmin = true; setTimeout(lbPushPrompt, 1500);
+  isAdmin = true; setTimeout(lbPushPrompt, 1500); loadProfPhoto();
   showScreen('screen-admin');
   loadAdminData();
   setTimeout(() => { if(window.LBX) window.LBX.adminToday(); }, 800);
@@ -3955,6 +3989,7 @@ function enterApp() {
   renderMission();
   renderExpiry();
   setTimeout(lbPushPrompt, 2000);
+  loadProfPhoto();
   if(window.LBX) window.LBX.home();
   checkStudentMessages();
   checkMonthlyReset();
@@ -4181,8 +4216,8 @@ async function loadChatMessages() {
     container.innerHTML = msgs.map((msg, idx) => {
       const isMe = msg.uid === currentUserData.uid;
       const time = getTimeAgo(msg.timestamp);
-      const avatarContent = msg.photoURL
-        ? '<img src="' + msg.photoURL + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%">'
+      const avatarContent = (msg.photoURL || (msg.uid === "professor" ? window.lbProfPhoto : null))
+        ? '<img src="' + (msg.photoURL || (msg.uid === "professor" ? window.lbProfPhoto : null)) + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%">'
         : msg.name.charAt(0).toUpperCase();
       return '<div style="display:flex;gap:8px;align-items:flex-end;' + (isMe ? 'flex-direction:row-reverse' : '') + '">'
         + '<div style="width:32px;height:32px;border-radius:50%;background:var(--dark3);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;overflow:hidden;border:2px solid #333">' + avatarContent + '</div>'
@@ -4276,8 +4311,8 @@ async function loadAdminChat() {
     container.innerHTML = msgs.map((msg, idx) => {
       const realIdx = snap.data().messages.length - 1 - idx;
       const time = getTimeAgo(msg.timestamp);
-      const avatarContent = msg.photoURL
-        ? '<img src="' + msg.photoURL + '" style="width:28px;height:28px;object-fit:cover;border-radius:50%">'
+      const avatarContent = (msg.photoURL || (msg.uid === "professor" ? window.lbProfPhoto : null))
+        ? '<img src="' + (msg.photoURL || (msg.uid === "professor" ? window.lbProfPhoto : null)) + '" style="width:28px;height:28px;object-fit:cover;border-radius:50%">'
         : '<div style="width:28px;height:28px;border-radius:50%;background:var(--dark3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">' + msg.name.charAt(0).toUpperCase() + '</div>';
       return '<div style="display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid #222">'
         + avatarContent
@@ -4302,7 +4337,7 @@ async function adminSendChat() {
   try {
     const snap = await getDoc(doc(db, 'chat', 'group'));
     const msgs = snap.exists() ? (snap.data().messages || []) : [];
-    msgs.push({ uid: 'professor', name: 'Lira', photoURL: null, text: escapeHtml(text), timestamp: Date.now() });
+    msgs.push({ uid: 'professor', name: 'Lira', photoURL: window.lbProfPhoto || null, text: escapeHtml(text), timestamp: Date.now() });
     await setDoc(doc(db, 'chat', 'group'), {messages: msgs.slice(-200)});
     input.value = '';
     showToast('Mensagem enviada ao grupo');
