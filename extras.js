@@ -26,7 +26,7 @@ const byTime = (a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.tim
 const WD = [[1, 'Seg'], [2, 'Ter'], [3, 'Qua'], [4, 'Qui'], [5, 'Sex'], [6, 'Sáb'], [0, 'Dom']];
 const daysTxt = days => { const n = WD.filter(([d]) => (days || []).includes(d)).map(([, x]) => x); return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0] || ''; };
 const slotOn = (s, k) => s.active !== false && (s.days || []).includes(dow(k)) && (!s.startDate || k >= s.startDate) && (!s.endDate || k <= s.endDate) && !(s.skips || []).includes(k);
-const slotAppt = (s, k) => ({ id: 'fx|' + s.id + '|' + k, fixed: true, slotId: s.id, uid: s.uid, name: s.name, date: k, time: s.time, dur: s.dur, title: s.title, notes: s.notes, status: (s.done || []).includes(k) ? 'concluido' : 'agendado' });
+const slotAppt = (s, k) => ({ id: 'fx|' + s.id + '|' + k, fixed: true, slotId: s.id, uid: s.uid, name: s.name, phone: s.phone, date: k, time: s.time, dur: s.dur, title: s.title, notes: s.notes, status: (s.done || []).includes(k) ? 'concluido' : 'agendado' });
 const expandSlots = (slots, from, to) => { const out = []; for (let k = from; k <= to; k = addDays(k, 1)) slots.forEach(s => { if (slotOn(s, k)) out.push(slotAppt(s, k)); }); return out; };
 
 // ----------------------------------------------------------------- WhatsApp
@@ -343,7 +343,7 @@ function bindAppts(root) {
     const act = b.dataset.ag, row = b.closest('[data-id]'), a = row && findAppt(row.dataset.id);
     if (act === 'open') return window.showAdminTab('agenda');
     if (act === 'allow') { await Notification.requestPermission(); return adminToday(); }
-    if (act === 'wa' && a) return waOpen({ phone: (userOf(a.uid) || {}).phone }, reminderText(a));
+    if (act === 'wa' && a) return waOpen({ phone: a.phone || (userOf(a.uid) || {}).phone }, reminderText(a));
     const refreshAll = async () => { await adminLoad(); adminToday(); if (!$('#admin-agenda-section').classList.contains('hidden')) renderAgenda(); };
     if (act === 'done' && a && a.fixed) { const s = AD.slots.find(x => x.id === a.slotId), d = new Set(s.done || []); d.has(a.date) ? d.delete(a.date) : d.add(a.date); await LB().upd('fixedSlots', s.id, { done: [...d] }); return refreshAll(); }
     if (act === 'del' && a && a.fixed) { if (!confirm('Pular só este dia? O horário fixo continua nos outros dias.')) return; const s = AD.slots.find(x => x.id === a.slotId); await LB().upd('fixedSlots', s.id, { skips: [...(s.skips || []), a.date] }); return refreshAll(); }
@@ -420,7 +420,9 @@ function renderAgenda() {
 function apptForm() {
   const opts = AD.users.map(u => `<option value="${u.uid}">${esc(u.name)}</option>`).join('');
   const o = pop(`<h3>Novo compromisso</h3>
-    <div class="tr-field"><label>Aluno</label><select id="ap-u"><option value="">Selecione</option>${opts}</select></div>
+    <div class="tr-field"><label>Aluno</label><select id="ap-u"><option value="">Selecione</option>${opts}<option value="__novo">+ Cliente fora do app (só o nome)</option></select></div>
+    <div id="g-guest" style="display:none"><div class="tr-field"><label>Nome do cliente</label><input id="ap-gn" placeholder="Ex.: Maria Souza"></div>
+    <div class="tr-field"><label>WhatsApp (opcional, com DDD)</label><input id="ap-gp" type="tel" placeholder="Ex.: 11999998888 ou +1 305..."></div></div>
     <div class="seg" style="margin-bottom:14px"><button type="button" class="on" data-ty="once">Avulso</button><button type="button" data-ty="fixed">Fixo toda semana</button></div>
     <div class="tr-field" id="g-d"><label>Data</label><input id="ap-d" type="date" value="${AD.day || today()}"></div>
     <div class="tr-field" id="g-w" style="display:none"><label>Dias da semana</label><div class="wd">${WD.map(([d, n]) => `<button type="button" data-wd="${d}">${n}</button>`).join('')}</div></div>
@@ -432,13 +434,14 @@ function apptForm() {
     <div class="tr-field" id="g-s" style="display:none"><label>Começa em</label><input id="ap-s" type="date" value="${today()}"></div>
     <button class="tr-btn solid tr-fin" id="ap-ok">Salvar compromisso</button>`);
   let type = 'once'; const days = new Set();
+  $('#ap-u', o).onchange = () => { $('#g-guest', o).style.display = $('#ap-u', o).value === '__novo' ? '' : 'none'; };
   const setType = t => { type = t; $$('[data-ty]', o).forEach(b => b.classList.toggle('on', b.dataset.ty === t)); $('#g-d', o).style.display = $('#g-r', o).style.display = t === 'once' ? '' : 'none'; $('#g-w', o).style.display = $('#g-s', o).style.display = t === 'fixed' ? '' : 'none'; };
   $$('[data-ty]', o).forEach(b => b.onclick = () => setType(b.dataset.ty));
   $$('[data-wd]', o).forEach(b => b.onclick = () => { const d = +b.dataset.wd; days.has(d) ? days.delete(d) : days.add(d); b.classList.toggle('on', days.has(d)); });
   $('#ap-ok', o).onclick = async () => {
-    const uid = $('#ap-u', o).value, h = $('#ap-h', o).value;
-    if (!uid || !h) { LB().toast('Escolha o aluno e o horário'); return; }
-    const u = userOf(uid), btn = $('#ap-ok', o), base = { uid, name: u.name || '', time: h, dur: $('#ap-dur', o).value ? +$('#ap-dur', o).value : null, title: $('#ap-t', o).value.trim() || 'Treino presencial', notes: $('#ap-n', o).value.trim(), createdAt: Date.now() };
+    const sel = $('#ap-u', o).value, h = $('#ap-h', o).value, guest = sel === '__novo', gname = guest ? $('#ap-gn', o).value.trim() : '';
+    if (!sel || !h || (guest && !gname)) { LB().toast(guest ? 'Digite o nome do cliente e o horário' : 'Escolha o aluno e o horário'); return; }
+    const uid = guest ? '' : sel, u = guest ? { name: gname } : userOf(uid), btn = $('#ap-ok', o), base = { uid, name: u.name || '', ...(guest ? { guest: true, phone: $('#ap-gp', o).value.trim() } : {}), time: h, dur: $('#ap-dur', o).value ? +$('#ap-dur', o).value : null, title: $('#ap-t', o).value.trim() || 'Treino presencial', notes: $('#ap-n', o).value.trim(), createdAt: Date.now() };
     if (type === 'fixed' && !days.size) { LB().toast('Escolha pelo menos um dia da semana'); return; }
     if (type === 'once' && !$('#ap-d', o).value) { LB().toast('Escolha a data'); return; }
     btn.disabled = true; btn.textContent = 'Salvando...';
