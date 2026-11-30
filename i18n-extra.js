@@ -21,6 +21,7 @@
     ['Abra com 1 toque, direto da tela inicial, sem digitar link.', 'Open it with one tap, straight from your home screen.', 'Ábrela con un toque, directo desde la pantalla de inicio.'],
     ['Instalar agora', 'Install now', 'Instalar ahora'], ['Agora não', 'Not now', 'Ahora no'], ['Instalar o app no celular', 'Install the app on your phone', 'Instalar la app en el celular'],
     ['Ativar avisos no celular', 'Turn on phone alerts', 'Activar avisos en el celular'],
+    ['Hora de trocar o treino', 'Time to change your workout', 'Hora de cambiar el entrenamiento'], ['Atualização do físico', 'Physique update', 'Actualización del físico'],
     ['Suas', 'Your', 'Tus'], ['conquistas', 'achievements', 'logros'], ['Desbloqueie todas as medalhas', 'Unlock all the badges', 'Desbloquea todas las medallas'],
     ['Notificações', 'Notifications', 'Notificaciones'],
     ['Não foi possível carregar seus treinos agora. Tente de novo em instantes.', 'We could not load your workouts right now. Please try again in a moment.', 'No pudimos cargar tus entrenamientos ahora. Inténtalo de nuevo en unos instantes.'],
@@ -214,6 +215,8 @@
   const pl = (n, en1, enN, es1, esN) => (idx() === 0 ? (n === 1 ? en1 : enN) : (n === 1 ? es1 : esN));
   const dayWords = s => s.replace(/\b(Seg|Ter|Qua|Qui|Sex|Sáb|Dom)\b/g, m => (idx() === 0 ? EN_D : ES_D)[m]);
   const RULES = [
+    [/^A troca do seu treino estava marcada para (\S+)\. Fale com o professor\.$/, m => (idx() === 0 ? `Your workout change was scheduled for ${m[1]}. Talk to your coach.` : `El cambio de tu entrenamiento estaba programado para el ${m[1]}. Habla con tu entrenador.`)],
+    [/^A atualização do seu físico estava marcada para (\S+)\. Fale com o professor\.$/, m => (idx() === 0 ? `Your physique update was scheduled for ${m[1]}. Talk to your coach.` : `La actualización de tu físico estaba programada para el ${m[1]}. Habla con tu entrenador.`)],
     [/^Erro ao salvar:? ?(.*)$/, m => (idx() === 0 ? 'Could not save: ' : 'No se pudo guardar: ') + m[1]],
     [/^Erro ao enviar:? ?(.*)$/, m => (idx() === 0 ? 'Could not send: ' : 'No se pudo enviar: ') + m[1]],
     [/^📩 Mensagem do Professor:\s*([\s\S]*)$/, m => (idx() === 0 ? '📩 Message from your coach:\n\n' : '📩 Mensaje de tu entrenador:\n\n') + m[1]],

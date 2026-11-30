@@ -151,6 +151,8 @@ async function buildNotifs() {
   const me = LB().me(); const out = []; const t = today();
   const add = (key, icon, title, text, go) => out.push({ key, icon, title, text, go });
   try {
+    if (me.treinoTrocaEm && daysLeft(me.treinoTrocaEm) <= 0) add('troca-' + me.treinoTrocaEm, 'clock', 'Hora de trocar o treino', `A troca do seu treino estava marcada para ${fmtBR(me.treinoTrocaEm)}. Fale com o professor.`);
+    if (me.fisicoEm && daysLeft(me.fisicoEm) <= 0) add('fisico-' + me.fisicoEm, 'clock', 'Atualização do físico', `A atualização do seu físico estava marcada para ${fmtBR(me.fisicoEm)}. Fale com o professor.`);
     if (me.planEnd) { const n = daysLeft(me.planEnd); if (n <= 7) add('plano-' + me.planEnd, 'clock', n < 0 ? 'Plano vencido' : n === 0 ? 'Plano vence hoje' : `Plano vence em ${n} ${n === 1 ? 'dia' : 'dias'}`, `Seu plano ${n < 0 ? 'venceu' : 'vence'} em ${fmtBR(me.planEnd)}. Fale com o professor para renovar.`); }
     const plan = await LB().get('plans', me.uid);
     ((plan && plan.routines) || []).forEach(r => { if (r.validTo) { const n = daysLeft(r.validTo); if (n <= 7) add('treino-' + r.rid + r.validTo, 'clock', n < 0 ? 'Treino vencido' : n === 0 ? 'Treino vence hoje' : `Treino vence em ${n} ${n === 1 ? 'dia' : 'dias'}`, `A rotina ${r.name || ''} ${n < 0 ? 'venceu' : 'vence'} em ${fmtBR(r.validTo)}.`); } });
@@ -493,6 +495,8 @@ async function adminAcomp() {
   const ven = [];
   AD.users.forEach(u => {
     if (u.planEnd) ven.push({ u, kind: 'Plano', d: u.planEnd });
+    if (u.treinoTrocaEm) ven.push({ u, kind: 'Troca de treino', d: u.treinoTrocaEm });
+    if (u.fisicoEm) ven.push({ u, kind: 'Atualização do físico', d: u.fisicoEm });
     ((pl[u.uid] || {}).routines || []).forEach(r => { if (r.validTo) ven.push({ u, kind: 'Treino ' + (r.name || ''), d: r.validTo }); });
   });
   const near = ven.map(x => ({ ...x, n: daysLeft(x.d) })).filter(x => x.n <= 10).sort((a, b) => a.n - b.n);
@@ -521,6 +525,7 @@ async function adminAcomp() {
       if (a === 'wa') return waOpen(u, `Oi ${first(u.name)}! Vi o seu feedback da semana. `);
       if (a === 'cobrar') return waOpen(u, `Oi ${first(u.name)}! Como foi a sua semana? Não esqueça de enviar o seu feedback pelo app L Body. 💪`);
       if (a === 'idle') return waOpen(u, `Oi ${first(u.name)}! Senti sua falta nos treinos. Está tudo bem? Vamos retomar essa semana? 💪`);
+      if (a === 'venc' && /^(Troca|Atualização)/.test(row.dataset.k)) { const k = row.dataset.k, d = row.dataset.d; return waOpen(u, `Oi ${first(u.name)}! Chegou a data da ${k.toLowerCase()} (${fmtBR(d)}). Vamos combinar? 💪`); }
       if (a === 'venc') { const k = row.dataset.k, d = row.dataset.d, n = daysLeft(d); return waOpen(u, `Oi ${first(u.name)}! Seu ${k.toLowerCase()} ${n < 0 ? 'venceu' : 'vence'} em ${fmtBR(d)}. Vamos renovar? 💪`); }
     });
   }

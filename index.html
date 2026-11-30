@@ -1667,7 +1667,7 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
 </div>
 
 <script src="translations.js?v=15"></script>
-<script src="i18n-extra.js?v=7"></script>
+<script src="i18n-extra.js?v=8"></script>
 <script>
 // ===== Sons (gerados no aparelho, sem arquivos) =====
 (function(){
@@ -3387,6 +3387,8 @@ async function openStudentModal(uid) {
     + '<div class="modal-stat"><span class="modal-stat-label">Ultimo peso</span><span class="modal-stat-value">' + (u.weightHistory&&u.weightHistory.length>0 ? u.weightHistory[u.weightHistory.length-1].weight+'kg' : '-') + '</span></div>'
     + '<div class="modal-stat"><span class="modal-stat-label">Status</span><span class="modal-stat-value" style="color:' + (isPending?'#f5a623':isBlocked?'#e53935':'#4caf50') + '">' + (isPending?'Pendente':isBlocked?'Bloqueado':'Ativo') + '</span></div>'
     + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">Vencimento do plano</span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="plan-end-input" value="' + (u.planEnd||'') + '" class="lb-in"></span></div>'
+    + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">Trocar treino em</span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="swap-input" value="' + (u.treinoTrocaEm||'') + '" class="lb-in"></span></div>'
+    + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">Atualização do físico em</span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="fisico-input" value="' + (u.fisicoEm||'') + '" class="lb-in"></span></div>'
     + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">WhatsApp</span><span style="display:flex;gap:6px;align-items:center">' + lbPhoneFields(u.phone) + '</span></div>'
     + '<div style="display:flex;gap:8px;margin-top:10px"><button onclick="savePlanEnd()" class="btn-gold" style="flex:1;padding:12px">Salvar dados</button><button onclick="LBX.waOpen(window.modalUser())" class="btn-gold wa" style="flex:1;padding:12px">WhatsApp</button></div>'
     + '<button onclick="LBF.ficha(window.modalUser())" class="btn-gold" style="width:100%;margin-top:8px;padding:13px">Ficha completa (anamnese, avaliações, fotos, metas)</button>';
@@ -3576,6 +3578,8 @@ async function renderWeeklyReport() {
     const exp = [];
     all.forEach(u => {
       if(u.planEnd) exp.push({u, kind:'Plano', d:u.planEnd});
+      if(u.treinoTrocaEm) exp.push({u, kind:'Troca de treino', d:u.treinoTrocaEm});
+      if(u.fisicoEm) exp.push({u, kind:'Atualização do físico', d:u.fisicoEm});
       ((plans[u.uid]||{}).routines||[]).forEach(r => { if(r.validTo) exp.push({u, kind:'Treino ' + (r.name||''), d:r.validTo}); });
     });
     const near = exp.map(x => ({...x, n: lbDaysLeft(x.d)})).filter(x => x.n <= 10).sort((a,b)=>a.n-b.n);
@@ -3942,6 +3946,9 @@ async function renderExpiry(){
   const items = [];
   try {
     if(currentUserData.planEnd){ const e = lbExpiryText('plano','',currentUserData.planEnd); if(e.n <= EXPIRY_WARN_DAYS) items.push(e); }
+    // datas marcadas pelo professor: troca de treino e atualização do físico (avisa a partir do dia)
+    if(currentUserData.treinoTrocaEm){ const n = lbDaysLeft(currentUserData.treinoTrocaEm); if(n <= 0) items.push({n, level: n < 0 ? 'late' : 'soon', title: 'Hora de trocar o treino', msg: 'A troca do seu treino estava marcada para ' + lbBR(currentUserData.treinoTrocaEm) + '. Fale com o professor.'}); }
+    if(currentUserData.fisicoEm){ const n = lbDaysLeft(currentUserData.fisicoEm); if(n <= 0) items.push({n, level: n < 0 ? 'late' : 'soon', title: 'Atualização do físico', msg: 'A atualização do seu físico estava marcada para ' + lbBR(currentUserData.fisicoEm) + '. Fale com o professor.'}); }
     const ps = await getDoc(doc(db,'plans',currentUserData.uid));
     if(ps.exists()) (ps.data().routines||[]).forEach(r => { if(r.validTo){ const e = lbExpiryText('treino', r.name||'', r.validTo); if(e.n <= EXPIRY_WARN_DAYS) items.push(e); } });
   } catch(e){}
@@ -3996,11 +4003,13 @@ window.lbPhoneFields = lbPhoneFields; window.lbReadPhone = lbReadPhone;
 
 async function savePlanEnd(){
   const v = document.getElementById('plan-end-input').value;
+  const sw = (document.getElementById('swap-input')||{}).value || '';
+  const fi = (document.getElementById('fisico-input')||{}).value || '';
   const ph = lbReadPhone();
   if(!currentModalUid) return;
   try {
-    await updateDoc(doc(db,'users',currentModalUid), {planEnd: v || '', phone: ph.trim()});
-    if(currentModalUser){ currentModalUser.planEnd = v || ''; currentModalUser.phone = ph.trim(); }
+    await updateDoc(doc(db,'users',currentModalUid), {planEnd: v || '', treinoTrocaEm: sw, fisicoEm: fi, phone: ph.trim()});
+    if(currentModalUser){ currentModalUser.planEnd = v || ''; currentModalUser.treinoTrocaEm = sw; currentModalUser.fisicoEm = fi; currentModalUser.phone = ph.trim(); }
     showToast('Dados salvos');
   } catch(e){ showToast('Erro ao salvar: ' + (e.code||e.message)); }
 }
@@ -4450,6 +4459,6 @@ window.saveCustomPhrase = saveCustomPhrase;
 </script>
 <script type="module" src="treinos.js?v=5"></script>
 <script type="module" src="ficha.js?v=5"></script>
-<script type="module" src="extras.js?v=7"></script>
+<script type="module" src="extras.js?v=8"></script>
 </body>
 </html>
