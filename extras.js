@@ -31,9 +31,10 @@ const expandSlots = (slots, from, to) => { const out = []; for (let k = from; k 
 
 // ----------------------------------------------------------------- WhatsApp
 function waLink(phone, text) {
-  let d = String(phone || '').replace(/\D/g, '');
+  const raw = String(phone || '').trim();
+  let d = raw.replace(/\D/g, '');
   if (!d) return null;
-  if (d.length <= 11) d = '55' + d;
+  if (!raw.startsWith('+') && d.length <= 11) d = '55' + d; // sem "+": número do Brasil. Com "+": código do país já incluído
   return 'https://wa.me/' + d + (text ? '?text=' + encodeURIComponent(text) : '');
 }
 function waOpen(user, text) {

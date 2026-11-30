@@ -3387,7 +3387,7 @@ async function openStudentModal(uid) {
     + '<div class="modal-stat"><span class="modal-stat-label">Ultimo peso</span><span class="modal-stat-value">' + (u.weightHistory&&u.weightHistory.length>0 ? u.weightHistory[u.weightHistory.length-1].weight+'kg' : '-') + '</span></div>'
     + '<div class="modal-stat"><span class="modal-stat-label">Status</span><span class="modal-stat-value" style="color:' + (isPending?'#f5a623':isBlocked?'#e53935':'#4caf50') + '">' + (isPending?'Pendente':isBlocked?'Bloqueado':'Ativo') + '</span></div>'
     + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">Vencimento do plano</span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="plan-end-input" value="' + (u.planEnd||'') + '" class="lb-in"></span></div>'
-    + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">WhatsApp</span><span style="display:flex;gap:6px;align-items:center"><input type="tel" id="phone-input" inputmode="tel" placeholder="(11) 99999-9999" value="' + (u.phone||'') + '" class="lb-in"></span></div>'
+    + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">WhatsApp</span><span style="display:flex;gap:6px;align-items:center">' + lbPhoneFields(u.phone) + '</span></div>'
     + '<div style="display:flex;gap:8px;margin-top:10px"><button onclick="savePlanEnd()" class="btn-gold" style="flex:1;padding:12px">Salvar dados</button><button onclick="LBX.waOpen(window.modalUser())" class="btn-gold wa" style="flex:1;padding:12px">WhatsApp</button></div>'
     + '<button onclick="LBF.ficha(window.modalUser())" class="btn-gold" style="width:100%;margin-top:8px;padding:13px">Ficha completa (anamnese, avaliações, fotos, metas)</button>';
 
@@ -3969,9 +3969,34 @@ async function lbNotify(items){
     if(reg) reg.showNotification('L Body · ' + e.title + extra, opts); else new Notification('L Body · ' + e.title + extra, opts);
   } catch(err){}
 }
+// ===== WHATSAPP COM CÓDIGO DO PAÍS =====
+const LB_CC = [['55','🇧🇷 Brasil +55'],['1','🇺🇸 EUA/Canadá +1'],['351','🇵🇹 Portugal +351'],['81','🇯🇵 Japão +81'],['44','🇬🇧 Reino Unido +44'],['34','🇪🇸 Espanha +34'],['39','🇮🇹 Itália +39'],['33','🇫🇷 França +33'],['49','🇩🇪 Alemanha +49'],['41','🇨🇭 Suíça +41'],['353','🇮🇪 Irlanda +353'],['54','🇦🇷 Argentina +54'],['595','🇵🇾 Paraguai +595'],['598','🇺🇾 Uruguai +598'],['56','🇨🇱 Chile +56'],['57','🇨🇴 Colômbia +57'],['51','🇵🇪 Peru +51'],['591','🇧🇴 Bolívia +591'],['58','🇻🇪 Venezuela +58'],['52','🇲🇽 México +52'],['61','🇦🇺 Austrália +61'],['971','🇦🇪 Emirados +971'],['outro','🌍 Outro (digite com +)']];
+function lbSplitPhone(p){
+  p = String(p || '').trim();
+  if(!p.startsWith('+')) return {cc:'55', num:p};
+  const d = p.replace(/\D/g,'');
+  const hit = LB_CC.filter(c => c[0] !== 'outro' && d.startsWith(c[0])).sort((a,b) => b[0].length - a[0].length)[0];
+  return hit ? {cc:hit[0], num:d.slice(hit[0].length)} : {cc:'outro', num:p};
+}
+function lbPhoneFields(p){
+  const s = lbSplitPhone(p);
+  const opts = LB_CC.map(c => '<option value="' + c[0] + '"' + (c[0]===s.cc ? ' selected' : '') + '>' + c[1] + '</option>').join('');
+  return '<select id="phone-cc" class="lb-in" style="max-width:150px">' + opts + '</select><input type="tel" id="phone-input" inputmode="tel" placeholder="DDD + número" value="' + s.num + '" class="lb-in">';
+}
+function lbReadPhone(){
+  const cc = (document.getElementById('phone-cc')||{}).value || '55';
+  const raw = ((document.getElementById('phone-input')||{}).value || '').trim();
+  if(!raw) return '';
+  if(cc === 'outro') return raw.startsWith('+') ? raw : '+' + raw.replace(/\D/g,'');
+  if(raw.startsWith('+')) return raw;
+  if(cc === '55') return raw;
+  return '+' + cc + raw.replace(/\D/g,'').replace(/^0+/,'');
+}
+window.lbPhoneFields = lbPhoneFields; window.lbReadPhone = lbReadPhone;
+
 async function savePlanEnd(){
   const v = document.getElementById('plan-end-input').value;
-  const ph = (document.getElementById('phone-input')||{}).value || '';
+  const ph = lbReadPhone();
   if(!currentModalUid) return;
   try {
     await updateDoc(doc(db,'users',currentModalUid), {planEnd: v || '', phone: ph.trim()});
@@ -4425,6 +4450,6 @@ window.saveCustomPhrase = saveCustomPhrase;
 </script>
 <script type="module" src="treinos.js?v=5"></script>
 <script type="module" src="ficha.js?v=5"></script>
-<script type="module" src="extras.js?v=6"></script>
+<script type="module" src="extras.js?v=7"></script>
 </body>
 </html>
