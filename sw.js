@@ -1,6 +1,6 @@
 // L Body — service worker
-// Estratégia: rede primeiro (sempre pega a versão nova do app) e, sem internet, usa o que está salvo.
-const CACHE_NAME = 'l-body-v57';
+// Estratégia: abre na hora com o que está salvo (rápido) e atualiza em segundo plano; sem internet, usa o que está salvo.
+const CACHE_NAME = 'l-body-v59';
 const CORE = [
   './',
   'index.html',
@@ -19,7 +19,7 @@ const CORE = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(CORE).catch(() => {}))
+      .then(cache => Promise.all(CORE.map(u => fetch(new Request(u, { cache: 'reload' })).then(r => r.ok && cache.put(u, r)).catch(() => {}))))
       .then(() => self.skipWaiting())
   );
 });
@@ -37,17 +37,15 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // Firebase e outros: direto da rede
-  event.respondWith(
-    fetch(req)
-      .then(res => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(req).then(r => r || caches.match('index.html')))
-  );
+  // Abre na hora com o que está salvo e atualiza em segundo plano; a versão nova vale na próxima abertura.
+  event.respondWith(caches.match(req).then(cached => {
+    const net = fetch(req).then(res => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {}); }
+      return res;
+    }).catch(() => cached || caches.match('index.html'));
+    if (cached) { event.waitUntil(net.catch(() => {})); return cached; }
+    return net;
+  }));
 });
 
 // Toque na notificação (vencimento): abre o app

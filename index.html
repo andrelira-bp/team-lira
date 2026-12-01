@@ -2151,8 +2151,8 @@ async function toggleCheck(type) {
 
   const today=getTodayKey();
   const checkinRef=doc(db,'checkins',currentUserData.uid+'_'+today);
-  const checkinSnap=await getDoc(checkinRef);
-  const checkins=checkinSnap.exists()?checkinSnap.data():{};
+  // usa o estado do dia ja carregado na tela (sem nova leitura): o botao so libera depois de carregar
+  const checkins={...(window.__todayChecks||{})};
   if(checkins[type]) {
     el.classList.remove('loading-check');
     el.classList.add('done');
@@ -2161,7 +2161,11 @@ async function toggleCheck(type) {
   }
   try {
     checkins[type]=true;
-    await setDoc(checkinRef,checkins,{merge:true});
+    // resposta imediata: marca o check e mostra os pontos antes de esperar o servidor
+    el.classList.remove('loading-check');
+    el.classList.add('done','just-done');
+    showPtsPopup(PTS[type]||0, el);
+    window.__todayChecks = checkins;
 
     const pts=PTS[type]||0;
     const userRef=doc(db,'users',currentUserData.uid);
@@ -2224,7 +2228,7 @@ async function toggleCheck(type) {
       updates.lastCheckinDate = today;
     }
 
-    await updateDoc(userRef, updates);
+    await Promise.all([ setDoc(checkinRef,checkins,{merge:true}), updateDoc(userRef, updates) ]);
 
     // refresh local data
     const snap=await getDoc(userRef);
@@ -2257,11 +2261,6 @@ async function toggleCheck(type) {
       await updateDoc(userRef,{unlockedBadges:currentUserData.unlockedBadges});
     }
 
-    el.classList.remove('loading-check');
-    el.classList.add('done');
-    el.classList.add('just-done');
-    showPtsPopup(pts, el);
-
     // Check level up
     const oldLevel = getLevel((currentUserData.points||0) - pts);
     const newLevel = getLevel(currentUserData.points||0);
@@ -2285,10 +2284,11 @@ async function toggleCheck(type) {
       setTimeout(()=>showCelebration(newBadges[0].emoji, t('celebBadge'), (getBadgeById(newBadges[0].id)||newBadges[0]).name + '\n' + (getBadgeById(newBadges[0].id)||newBadges[0]).desc, false), 1200);
       postToFeed(currentUserData.name, 'badge', newBadges[0].name);
     }
-    renderDashboard();
+    renderDashboard({light:true});
     _checkinLock[type] = false; // Libera o lock após sucesso
   } catch(e) {
-    el.classList.remove('loading-check');
+    el.classList.remove('loading-check','done','just-done');
+    if(window.__todayChecks) delete window.__todayChecks[type];
     _checkinLock[type] = false; // Libera o lock após erro
     showToast(t('toastCheckinError'));
   }
@@ -2311,7 +2311,8 @@ async function registerWeight() {
 window.registerWeight=registerWeight;
 
 // ===== RENDER =====
-async function renderDashboard() {
+async function renderDashboard(opts) {
+  const light = !!(opts && opts.light === true); // apos um check-in: nao rebaixa ranking nem stories
   LEVELS = getLevels();
   if(!currentUserData) return;
   const pts=currentUserData.points||0;
@@ -2356,24 +2357,27 @@ async function renderDashboard() {
   document.getElementById('dash-date').textContent = dateStr;
   const phraseEl = document.getElementById('daily-phrase');
   if(phraseEl) phraseEl.textContent = getDailyPhrase(); // usa getPhrases() internamente
-  loadStories();
+  if(!light) loadStories();
 
-  // ranking position
-  try {
-    const snap=await getDocs(collection(db,'users'));
-    const all=snap.docs.map(d=>d.data()).filter(u=>u.status!=='deleted'&&u.status!=='pending').sort((a,b)=>(b.points||0)-(a.points||0));
-    const pos=all.findIndex(u=>u.uid===currentUserData.uid)+1;
-    document.getElementById('stat-rank').textContent='#'+pos;
-    window.__allUsers = all;
-  } catch(e){}
+  // ranking: carrega em paralelo, sem segurar os botoes de check-in
+  if(light) paintRank();
+  else (async()=>{
+    try {
+      const snap=await getDocs(collection(db,'users'));
+      window.__allUsers = snap.docs.map(d=>d.data()).filter(u=>u.status!=='deleted'&&u.status!=='pending');
+      paintRank();
+      try { renderEngagement(); } catch(e){}
+    } catch(e){}
+  })();
 
   // today checkins — bloqueia botões até o Firestore responder (evita clique duplo)
   const today2=getTodayKey();
   const checkTypes=['treino','cardio','cafe','lanche','almoco','jantar','hidratacao','frutas'];
   checkTypes.forEach(t=>{ document.getElementById('check-'+t)?.classList.add('loading-check'); });
   try {
-    const cSnap=await getDoc(doc(db,'checkins',currentUserData.uid+'_'+today2));
-    const c=cSnap.exists()?cSnap.data():{};
+    let c;
+    if(light && window.__todayChecks) c = window.__todayChecks;
+    else { const cSnap=await getDoc(doc(db,'checkins',currentUserData.uid+'_'+today2)); c=cSnap.exists()?cSnap.data():{}; }
     checkTypes.forEach(t=>{
       const el=document.getElementById('check-'+t);
       if(!el) return;
@@ -2385,6 +2389,15 @@ async function renderDashboard() {
     checkTypes.forEach(t=>{ document.getElementById('check-'+t)?.classList.remove('loading-check'); });
   }
   try { renderEngagement(); } catch(e){ console.warn('engagement', e); }
+}
+
+// posicao no ranking, a partir da lista ja carregada (com os pontos atuais do aluno)
+function paintRank(){
+  const all = window.__allUsers; if(!all || !currentUserData) return;
+  const me = all.find(u=>u.uid===currentUserData.uid); if(me) me.points = currentUserData.points||0;
+  all.sort((a,b)=>(b.points||0)-(a.points||0));
+  const pos = all.findIndex(u=>u.uid===currentUserData.uid)+1;
+  const el = document.getElementById('stat-rank'); if(el) el.textContent = '#'+pos;
 }
 
 // ===== ENGAJAMENTO: meta do dia, sequência em risco, desafio =====
@@ -4225,7 +4238,7 @@ async function loadStories() {
   const container = document.getElementById('stories-row');
   if(!container || !currentUserData) return;
   try {
-    const snap = await getDocs(collection(db, 'stories'));
+    const snap = await getDocs(query(collection(db, 'stories'), where('timestamp', '>', Date.now() - 86400000)));
     const now = Date.now();
     const stories = snap.docs.map(d => d.data()).filter(s => (now - s.timestamp) < 86400000).sort((a,b) => b.timestamp - a.timestamp);
     const addBtn = container.querySelector('[onclick]');
@@ -4514,6 +4527,6 @@ window.saveCustomPhrase = saveCustomPhrase;
 </script>
 <script type="module" src="treinos.js?v=6"></script>
 <script type="module" src="ficha.js?v=5"></script>
-<script type="module" src="extras.js?v=11"></script>
+<script type="module" src="extras.js?v=12"></script>
 </body>
 </html>

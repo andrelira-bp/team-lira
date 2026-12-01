@@ -150,38 +150,48 @@ async function studentAgenda() {
 async function buildNotifs() {
   const me = LB().me(); const out = []; const t = today();
   const add = (key, icon, title, text, go) => out.push({ key, icon, title, text, go });
+  // todas as leituras saem ao mesmo tempo (antes eram uma de cada vez)
+  const P = {
+    plan: LB().get('plans', me.uid).catch(() => null),
+    msgs: LB().get('messages', me.uid).catch(() => null),
+    logs: LB().listWhere('workoutLogs', 'uid', me.uid).catch(() => []),
+    fbs: LB().listWhere('weeklyFeedback', 'uid', me.uid).catch(() => []),
+    nutri: LB().get('nutrition', me.uid).catch(() => null),
+    notices: LB().listWhere('notices', 'uid', me.uid).catch(() => []),
+    lbf: window.LBF ? Promise.resolve().then(() => LBF.notifs(me)).catch(() => []) : Promise.resolve([])
+  };
   try {
     if (me.treinoTrocaEm && daysLeft(me.treinoTrocaEm) <= 0) add('troca-' + me.treinoTrocaEm, 'clock', 'Hora de trocar o treino', `A troca do seu treino estava marcada para ${fmtBR(me.treinoTrocaEm)}. Fale com o professor.`);
     if (me.fisicoEm && daysLeft(me.fisicoEm) <= 0) add('fisico-' + me.fisicoEm, 'clock', 'Atualização do físico', `A atualização do seu físico estava marcada para ${fmtBR(me.fisicoEm)}. Fale com o professor.`);
     if (me.planEnd) { const n = daysLeft(me.planEnd); if (n <= 7) add('plano-' + me.planEnd, 'clock', n < 0 ? 'Plano vencido' : n === 0 ? 'Plano vence hoje' : `Plano vence em ${n} ${n === 1 ? 'dia' : 'dias'}`, `Seu plano ${n < 0 ? 'venceu' : 'vence'} em ${fmtBR(me.planEnd)}. Fale com o professor para renovar.`); }
-    const plan = await LB().get('plans', me.uid);
+    const plan = await P.plan;
     ((plan && plan.routines) || []).forEach(r => { if (r.validTo) { const n = daysLeft(r.validTo); if (n <= 7) add('treino-' + r.rid + r.validTo, 'clock', n < 0 ? 'Treino vencido' : n === 0 ? 'Treino vence hoje' : `Treino vence em ${n} ${n === 1 ? 'dia' : 'dias'}`, `A rotina ${r.name || ''} ${n < 0 ? 'venceu' : 'vence'} em ${fmtBR(r.validTo)}.`); } });
   } catch (e) {}
   ST.appts.filter(a => a.status !== 'concluido' && (a.date === t || a.date === addDays(t, 1)))
     .forEach(a => add('ap-' + a.id, 'calendar', a.date === t ? 'Compromisso hoje' : 'Compromisso amanhã', `${a.title || 'Treino presencial'}${a.time ? ' às ' + a.time : ''}${a.notes ? ' — ' + a.notes : ''}`, 'agenda'));
   const since = Date.now() - 14 * 86400000;
   try {
-    const m = await LB().get('messages', me.uid);
+    const m = await P.msgs;
     ((m && m.msgs) || []).slice(0, 4).forEach(x => { if (Date.parse(x.sentAt) > since) add('msg-' + x.sentAt, 'chat', 'Mensagem do professor', x.text); });
   } catch (e) {}
   try {
-    const logs = await LB().listWhere('workoutLogs', 'uid', me.uid);
+    const logs = await P.logs;
     logs.filter(l => l.reply && l.finishedAt > since).forEach(l => add('rep-' + l.id, 'chat', 'Resposta ao seu treino', `${l.wname || 'Treino'}: ${l.reply}`));
-    const fbs = await LB().listWhere('weeklyFeedback', 'uid', me.uid);
+    const fbs = await P.fbs;
     fbs.filter(f => f.reply && (f.repliedAt || 0) > since).forEach(f => add('wrep-' + f.id, 'chat', 'Resposta ao seu feedback semanal', f.reply, 'fbsem'));
     const ws = weekStart(t), d = dow(t);
     if ((d === 5 || d === 6 || d === 0 || d === 1) && !fbs.some(f => f.week === ws)) add('wk-' + ws, 'check', 'Feedback da semana', 'Conte ao professor como foi a sua semana. Leva 1 minuto.', 'fbsem');
   } catch (e) {}
   try {
-    const nu = await LB().get('nutrition', me.uid);
+    const nu = await P.nutri;
     if (nu && nu.updatedAt > since) add('nut-' + nu.updatedAt, 'file', 'Protocolo nutricional', 'Seu protocolo nutricional foi atualizado.', 'nutri');
   } catch (e) {}
   try {
     const NT = { treino: ['dumbbell', 'Treino novo disponível', 'Seu professor liberou um treino novo para você. Confira.', null], dieta: ['file', 'Dieta nova disponível', 'Seu professor liberou uma dieta nova para você. Confira.', 'nutri'], fisico: ['chat', 'Resposta à sua atualização do físico', 'O professor viu a sua atualização do físico.', 'evo'] };
-    (await LB().listWhere('notices', 'uid', me.uid)).filter(n => (n.createdAt || 0) > since && NT[n.kind]).sort((a, b) => b.createdAt - a.createdAt).slice(0, 6)
+    (await P.notices).filter(n => (n.createdAt || 0) > since && NT[n.kind]).sort((a, b) => b.createdAt - a.createdAt).slice(0, 6)
       .forEach(n => { const k = NT[n.kind]; add('notice-' + n.id, k[0], k[1], n.text || k[2], k[3]); });
   } catch (e) {}
-  try { if (window.LBF) (await LBF.notifs(me)).forEach(n => add(n.key, n.icon, n.title, n.text, n.go)); } catch (e) {}
+  try { (await P.lbf).forEach(n => add(n.key, n.icon, n.title, n.text, n.go)); } catch (e) {}
   return out;
 }
 
