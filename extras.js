@@ -479,7 +479,7 @@ async function adminAcomp() {
   catch (e) { box.innerHTML = '<div class="tr-empty">Não foi possível carregar agora.</div>'; return; }
   const week = fbs.filter(f => f.week === AD.wk).sort((a, b) => (a.resolved ? 1 : 0) - (b.resolved ? 1 : 0) || b.createdAt - a.createdAt);
   const sent = new Set(week.map(f => f.uid));
-  const missing = AD.users.filter(u => !sent.has(u.uid));
+  const missing = AD.users.filter(u => u.feedbackSemanal === true && !sent.has(u.uid));
   const low = f => Object.values(f.ratings || {}).some(v => v <= 2);
   let h = `<div class="ag-nav"><button class="ap-b" data-ac="prev">${ic('chev-l')}</button><b>Semana ${fmtBR(AD.wk).slice(0, 5)} a ${fmtBR(addDays(AD.wk, 6)).slice(0, 5)}</b><button class="ap-b" data-ac="next">${ic('chev-r')}</button></div>`;
   h += `<div class="card-title">Feedbacks recebidos (${week.length})</div>`;
@@ -490,7 +490,7 @@ async function adminAcomp() {
       <textarea class="fbk-r" placeholder="Sua resposta ao aluno...">${esc(f.reply || '')}</textarea>
       <div class="tr-row"><button class="tr-btn solid" data-ac="reply">Responder</button><button class="tr-btn" data-ac="wa">${ic('wa')} WhatsApp</button></div></div>`).join('')
     : '<div style="color:var(--gray);font-size:13px;margin-bottom:14px">Nenhum feedback recebido nesta semana.</div>';
-  h += `<div class="card-title" style="margin-top:18px">Ainda não enviaram (${missing.length})</div>`;
+  h += `<div class="card-title" style="margin-top:18px">Ainda não enviaram (${missing.length}) · só quem está marcado</div>`;
   h += missing.length ? missing.map(u => `<div class="ap-row" data-uid="${u.uid}"><div class="ap-who"><b>${esc(u.name)}</b><span>${u.lastCheckinDate ? 'Último check-in: ' + fmtBR(u.lastCheckinDate) : 'Sem check-ins'}</span></div>
       <div class="ap-act"><button class="ap-b wa" data-ac="cobrar" aria-label="WhatsApp">${ic('wa')}</button></div></div>`).join('') : '<div style="color:var(--success);font-size:13px">Todos enviaram. 🎉</div>';
   // vencimentos

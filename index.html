@@ -3401,6 +3401,7 @@ async function openStudentModal(uid) {
     + '<div class="modal-stat"><span class="modal-stat-label">Status</span><span class="modal-stat-value" style="color:' + (isPending?'#f5a623':isBlocked?'#e53935':'#4caf50') + '">' + (isPending?'Pendente':isBlocked?'Bloqueado':'Ativo') + '</span></div>'
     + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">Vencimento do plano</span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="plan-end-input" value="' + (u.planEnd||'') + '" class="lb-in"></span></div>'
     + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">Trocar treino em</span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="swap-input" value="' + (u.treinoTrocaEm||'') + '" class="lb-in"></span></div>'
+    + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">Lembrete do feedback semanal (domingo)</span><span><input type="checkbox" id="fbsem-input" ' + (u.feedbackSemanal ? 'checked ' : '') + 'style="width:22px;height:22px;accent-color:var(--gold)"></span></div>'
     + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">Atualização do físico em</span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="fisico-input" value="' + (u.fisicoEm||'') + '" class="lb-in"></span></div>'
     + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">WhatsApp</span><span style="display:flex;gap:6px;align-items:center">' + lbPhoneFields(u.phone) + '</span></div>'
     + '<div style="display:flex;gap:8px;margin-top:10px"><button onclick="savePlanEnd()" class="btn-gold" style="flex:1;padding:12px">Salvar dados</button><button onclick="LBX.waOpen(window.modalUser())" class="btn-gold wa" style="flex:1;padding:12px">WhatsApp</button></div>'
@@ -4044,8 +4045,8 @@ async function savePlanEnd(){
   const ph = lbReadPhone();
   if(!currentModalUid) return;
   try {
-    await updateDoc(doc(db,'users',currentModalUid), {planEnd: v || '', treinoTrocaEm: sw, fisicoEm: fi, phone: ph.trim()});
-    if(currentModalUser){ currentModalUser.planEnd = v || ''; currentModalUser.treinoTrocaEm = sw; currentModalUser.fisicoEm = fi; currentModalUser.phone = ph.trim(); }
+    await updateDoc(doc(db,'users',currentModalUid), {planEnd: v || '', treinoTrocaEm: sw, fisicoEm: fi, feedbackSemanal: !!(document.getElementById('fbsem-input')||{}).checked, phone: ph.trim()});
+    if(currentModalUser){ currentModalUser.planEnd = v || ''; currentModalUser.treinoTrocaEm = sw; currentModalUser.fisicoEm = fi; currentModalUser.feedbackSemanal = !!(document.getElementById('fbsem-input')||{}).checked; currentModalUser.phone = ph.trim(); }
     showToast('Dados salvos');
   } catch(e){ showToast('Erro ao salvar: ' + (e.code||e.message)); }
 }
@@ -4495,6 +4496,6 @@ window.saveCustomPhrase = saveCustomPhrase;
 </script>
 <script type="module" src="treinos.js?v=5"></script>
 <script type="module" src="ficha.js?v=5"></script>
-<script type="module" src="extras.js?v=9"></script>
+<script type="module" src="extras.js?v=10"></script>
 </body>
 </html>
