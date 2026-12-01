@@ -2284,6 +2284,7 @@ async function toggleCheck(type) {
       setTimeout(()=>showCelebration(newBadges[0].emoji, t('celebBadge'), (getBadgeById(newBadges[0].id)||newBadges[0]).name + '\n' + (getBadgeById(newBadges[0].id)||newBadges[0]).desc, false), 1200);
       postToFeed(currentUserData.name, 'badge', newBadges[0].name);
     }
+    invalidateUsers(); // os pontos mudaram: o ranking deve reler
     renderDashboard({light:true});
     _checkinLock[type] = false; // Libera o lock após sucesso
   } catch(e) {
@@ -2363,7 +2364,7 @@ async function renderDashboard(opts) {
   if(light) paintRank();
   else (async()=>{
     try {
-      const snap=await getDocs(collection(db,'users'));
+      const snap=await getUsersCached();
       window.__allUsers = snap.docs.map(d=>d.data()).filter(u=>u.status!=='deleted'&&u.status!=='pending');
       paintRank();
       try { renderEngagement(); } catch(e){}
@@ -2390,6 +2391,16 @@ async function renderDashboard(opts) {
   }
   try { renderEngagement(); } catch(e){ console.warn('engagement', e); }
 }
+
+// lista de alunos: uma leitura so, reaproveitada pelo painel e pelas abas do ranking (60 s)
+let __usersSnap = null, __usersAt = 0, __usersP = null;
+function getUsersCached(force) {
+  if(!force && __usersSnap && Date.now() - __usersAt < 60000) return Promise.resolve(__usersSnap);
+  if(!force && __usersP) return __usersP;
+  __usersP = getDocs(collection(db, 'users')).then(s => { __usersSnap = s; __usersAt = Date.now(); __usersP = null; return s; }).catch(e => { __usersP = null; throw e; });
+  return __usersP;
+}
+function invalidateUsers() { __usersSnap = null; __usersAt = 0; }
 
 // posicao no ranking, a partir da lista ja carregada (com os pontos atuais do aluno)
 function paintRank(){
@@ -2497,7 +2508,7 @@ async function renderMonthlyRanking() {
   listEl.innerHTML = '';
 
   try {
-    const snap = await getDocs(collection(db, 'users'));
+    const snap = await getUsersCached();
     const monthKey = getMonthKey();
     if(labelEl) labelEl.textContent = t('rankingMonthLabel') + getMonthName(monthKey);
 
@@ -2557,7 +2568,7 @@ async function renderTotalRanking() {
   listEl.innerHTML = '';
 
   try {
-    const snap = await getDocs(collection(db, 'users'));
+    const snap = await getUsersCached();
     const all = snap.docs.map(d => d.data())
       .filter(u => u.status !== 'deleted' && u.status !== 'pending' && u.status !== 'blocked')
       .sort((a,b) => (b.points||0) - (a.points||0));
@@ -2733,7 +2744,7 @@ async function renderRanking() {
   podium.innerHTML='<div style="color:var(--gray);font-size:13px">Carregando...</div>';
   list.innerHTML='';
   try {
-    const snap=await getDocs(collection(db,'users'));
+    const snap=await getUsersCached();
     const all=snap.docs.map(d=>d.data()).filter(u=>u.status!=='deleted'&&u.status!=='pending').sort((a,b)=>(b.points||0)-(a.points||0));
     const top3=all.slice(0,3);
     const order=[top3[1],top3[0],top3[2]].filter(Boolean);
@@ -3923,6 +3934,7 @@ async function uploadPhoto(event) {
     // Resize and convert to base64
     const base64 = await imageToBase64(file, 200);
     await updateDoc(doc(db,'users',currentUserData.uid), {photoURL: base64});
+    invalidateUsers();
     // Update only the photoURL field, preserving uid and all other local data
     currentUserData.photoURL = base64;
     document.getElementById('photo-loading').style.display = 'none';
