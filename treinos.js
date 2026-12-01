@@ -184,13 +184,24 @@ const curR = () => (S.plan.routines || [])[S.r];
 const curW = () => (curR().workouts || [])[S.w];
 
 // Exercício isométrico: o aluno deve ficar parado, então a imagem não pode ficar se mexendo em loop.
-const ISO_RE = /prancha|plank|isometri|side-bridge|wall-sit|sustenta|hold|ponte-isom/i;
-function isIso(ex) { return !!ex && ((ex.tec || []).includes('Isometria') || ISO_RE.test((ex.id || '') + ' ' + (ex.n || ''))); }
-// troca a imagem animada pelo primeiro quadro (parada)
+const ISO_RE = /prancha|plank|isometri|side-bridge|wall-sit|sustenta|hold|ponte-isom|superman|(^|[/ -])l-sit/i;
+// movimentos que usam a posição de prancha mas NÃO são isometria: continuam animados
+const ISO_DYN = /toque|tap|rota[cç][aã]o|twist|flex[aã]o|push-up|remada|row|escalador|climber|eleva[cç][aã]o de perna|leg-lift|power-point|crucifixo|fly|abdu[cç]|adu[cç]|panturrilha|calf|equil[ií]brio|balance/i;
+function isIso(ex) { return !!ex && ((ex.tec || []).includes('Isometria') || (ISO_RE.test((ex.id || '') + ' ' + (ex.n || '')) && !ISO_DYN.test((ex.id || '') + ' ' + (ex.n || '')))); }
+// quadro certo da isometria (posição de sustentação), quando o primeiro quadro da animação não é a posição mantida
+const ISO_STATIC = {
+  'abdomen-core/l-sit-on-floor': 'iso/l-sit-no-chao',
+  'lombar/superman': 'iso/superman',
+  'lombar/superman-mobilidade': 'iso/superman-mobilidade',
+  'peitoral/isometric-chest-squeeze': 'iso/compressao-isometrica-de-peitoral'
+};
+// troca a imagem animada por uma imagem parada na posição da isometria
 function freezeIso(root) {
   (root || document).querySelectorAll('img[data-iso]').forEach(im => {
     if (im.dataset.frozen) return; im.dataset.frozen = '1';
     const src = im.getAttribute('src'), probe = new Image();
+    const sid = src.startsWith(GIF) ? src.slice(GIF.length).replace(/\.webp$/, '') : '';
+    if (ISO_STATIC[sid]) { im.setAttribute('src', GIF + ISO_STATIC[sid] + '.webp'); return; }
     probe.onload = () => {
       try {
         const c = document.createElement('canvas'); c.width = probe.naturalWidth; c.height = probe.naturalHeight;
