@@ -1679,7 +1679,7 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
 </div>
 
 <script src="translations.js?v=15"></script>
-<script src="i18n-extra.js?v=8"></script>
+<script src="i18n-extra.js?v=9"></script>
 <script>
 // ===== Sons (gerados no aparelho, sem arquivos) =====
 (function(){
@@ -3405,6 +3405,8 @@ async function openStudentModal(uid) {
     + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">Atualização do físico em</span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="fisico-input" value="' + (u.fisicoEm||'') + '" class="lb-in"></span></div>'
     + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">WhatsApp</span><span style="display:flex;gap:6px;align-items:center">' + lbPhoneFields(u.phone) + '</span></div>'
     + '<div style="display:flex;gap:8px;margin-top:10px"><button onclick="savePlanEnd()" class="btn-gold" style="flex:1;padding:12px">Salvar dados</button><button onclick="LBX.waOpen(window.modalUser())" class="btn-gold wa" style="flex:1;padding:12px">WhatsApp</button></div>'
+    + '<div style="margin-top:14px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)">Avisar o aluno (push)</div>'
+    + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button onclick="sendNotice(\'treino\')" class="btn-gold" style="flex:1;min-width:130px;padding:11px;font-size:13px">🏋️ Treino novo</button><button onclick="sendNotice(\'dieta\')" class="btn-gold" style="flex:1;min-width:130px;padding:11px;font-size:13px">🥗 Dieta nova</button><button onclick="sendNotice(\'fisico\')" class="btn-gold" style="flex:1;min-width:130px;padding:11px;font-size:13px">📏 Resp. físico</button></div>'
     + '<button onclick="LBF.ficha(window.modalUser())" class="btn-gold" style="width:100%;margin-top:8px;padding:13px">Ficha completa (anamnese, avaliações, fotos, metas)</button>';
 
   // Show/hide approve button based on status
@@ -4051,6 +4053,22 @@ async function savePlanEnd(){
   } catch(e){ showToast('Erro ao salvar: ' + (e.code||e.message)); }
 }
 window.modalUser = () => currentModalUser;
+// aviso ao aluno: treino novo, dieta nova ou resposta à atualização do físico (o servidor envia o push)
+async function sendNotice(kind){
+  const u = currentModalUser; if(!u) return;
+  const nome = (u.name||'').split(' ')[0];
+  const label = {treino:'TREINO NOVO disponível', dieta:'DIETA NOVA disponível', fisico:'resposta à atualização do físico'}[kind];
+  let text = '';
+  if(kind==='fisico'){
+    const r = prompt('Mensagem para ' + nome + ' sobre a atualização do físico (deixe em branco para o aviso padrão):');
+    if(r===null) return; text = r.trim();
+  } else if(!confirm('Enviar push para ' + nome + ': ' + label + '?')) return;
+  try{
+    await setDoc(doc(db,'notices', Date.now().toString(36) + Math.random().toString(36).slice(2,7)), {uid: u.uid, name: u.name||'', kind, text, createdAt: Date.now()});
+    showToast('Aviso enviado para ' + nome);
+  }catch(e){ showToast('Não foi possível enviar: ' + (e.code||e.message)); }
+}
+window.sendNotice = sendNotice;
 window.savePlanEnd = savePlanEnd; window.renderExpiry = renderExpiry;
 
 function enterApp() {
@@ -4496,6 +4514,6 @@ window.saveCustomPhrase = saveCustomPhrase;
 </script>
 <script type="module" src="treinos.js?v=5"></script>
 <script type="module" src="ficha.js?v=5"></script>
-<script type="module" src="extras.js?v=10"></script>
+<script type="module" src="extras.js?v=11"></script>
 </body>
 </html>

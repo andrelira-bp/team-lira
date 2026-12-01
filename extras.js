@@ -176,6 +176,11 @@ async function buildNotifs() {
     const nu = await LB().get('nutrition', me.uid);
     if (nu && nu.updatedAt > since) add('nut-' + nu.updatedAt, 'file', 'Protocolo nutricional', 'Seu protocolo nutricional foi atualizado.', 'nutri');
   } catch (e) {}
+  try {
+    const NT = { treino: ['dumbbell', 'Treino novo disponível', 'Seu professor liberou um treino novo para você. Confira.', null], dieta: ['file', 'Dieta nova disponível', 'Seu professor liberou uma dieta nova para você. Confira.', 'nutri'], fisico: ['chat', 'Resposta à sua atualização do físico', 'O professor viu a sua atualização do físico.', 'evo'] };
+    (await LB().listWhere('notices', 'uid', me.uid)).filter(n => (n.createdAt || 0) > since && NT[n.kind]).sort((a, b) => b.createdAt - a.createdAt).slice(0, 6)
+      .forEach(n => { const k = NT[n.kind]; add('notice-' + n.id, k[0], k[1], n.text || k[2], k[3]); });
+  } catch (e) {}
   try { if (window.LBF) (await LBF.notifs(me)).forEach(n => add(n.key, n.icon, n.title, n.text, n.go)); } catch (e) {}
   return out;
 }
