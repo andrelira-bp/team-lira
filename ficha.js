@@ -226,7 +226,7 @@ const filled = (f, d) => { const v = d[f[0]]; return f[2] === 'photos' || f[2] =
 
 async function anamneseWizard() {
   const me = LB().me();
-  const o = sheet('Cadastro completo', 'Minha <em>anamnese</em>', '<div class="tr-empty">Carregando...</div>');
+  const o = sheet('Cadastro completo', 'Minha <em>anamnese</em>', '<div class="tr-empty">Carregando...</div>'); o.classList.add('lbs-forms');
   let cur = null; try { cur = await LB().get('anamnese', me.uid); } catch (e) {}
   const data = Object.assign({ nome: me.name || '', email: me.email || '' }, (cur && cur.data) || {});
   let step = 0; const photoFiles = {};
@@ -234,7 +234,7 @@ async function anamneseWizard() {
   const draw = () => {
     const sec = AN[step];
     body.innerHTML = `<div class="fi-prog"><i style="width:${Math.round((step + 1) / AN.length * 100)}%"></i></div>
-      <p class="lux-sub">Etapa ${step + 1} de ${AN.length} · <b style="color:var(--gold-lt)">${sec.t}</b></p>${sec.intro && step === 0 ? `<p style="font-size:12px;color:#cfc6b2;margin:-4px 0 14px;white-space:pre-line">${esc(sec.intro)}</p>` : ''}${sec.d ? `<p style="font-size:12px;color:var(--gray);margin:-8px 0 16px;white-space:pre-line">${esc(sec.d)}</p>` : ''}
+      <div class="fi-hd"><small>Etapa ${step + 1} de ${AN.length}</small><b>${sec.t}</b></div>${sec.intro && step === 0 ? `<div class="fi-note">${esc(sec.intro)}</div>` : ''}${sec.d ? `<div class="fi-note">${esc(sec.d)}</div>` : ''}
       <div id="an-f">${sec.f.map(f => fieldHtml(f, data[f[0]])).join('')}</div>
       <div class="tr-row" style="margin-top:14px">${step ? '<button class="tr-btn" id="an-b">Voltar</button>' : ''}<button class="tr-btn solid" id="an-n">${step === AN.length - 1 ? 'Concluir' : 'Continuar'}</button></div>
       <div id="an-e" style="color:#ff8a84;font-size:12px;margin-top:8px"></div>`;
@@ -532,16 +532,16 @@ function atualizarFisico() {
   const adesaoBtns = Array.from({ length: 10 }, (_, i) => `<button type="button" class="rt-b" data-v="${i + 1}">${i + 1}</button>`).join('');
   const perguntas = UPD_Q.map(([k, n, t, req]) => `<div class="tr-field"><label>${esc(n)}${req ? ' *' : ''}</label>${t === 'text' ? `<input id="uf-${k}" type="text">` : `<textarea id="uf-${k}" rows="2"></textarea>`}</div>`).join('');
   const o = sheet('Atualização', 'Atualização do <em>físico</em>',
-    `<p class="lux-sub" style="white-space:pre-line">${esc(UPD_INTRO)}</p>
+    `<div class="fi-note">${esc(UPD_INTRO)}</div>
     <div class="tr-field"><label>Qual é o seu nome completo? *</label><textarea id="uf-nome" rows="1">${esc(me.name || '')}</textarea></div>
-    <div class="card-title" style="margin-top:14px">Fotos</div>
+    <div class="fi-hd"><small>Parte 1</small><b>Fotos</b></div>
     ${pickersHtml()}
-    <div class="card-title" style="margin-top:22px">Atualização mensal</div>
-    <p class="lux-sub" style="white-space:pre-line;font-size:12px">${esc(UPD_MENSAL)}</p>
+    <div class="fi-hd"><small>Parte 2</small><b>Atualização mensal</b></div>
+    <div class="fi-note">${esc(UPD_MENSAL)}</div>
     <div class="tr-field"><label>De 0-10, qual nota você daria a sua adesão no último mês ao protocolo atual (Seja honesto(a) não só comigo, para principalmente consigo) *</label><div class="rt" id="uf-ad" style="display:grid;grid-template-columns:repeat(5,1fr)">${adesaoBtns}</div></div>
     ${perguntas}
-    <div class="card-title" style="margin-top:22px">Para ficar ainda mais completo</div>
-    <p class="lux-sub" style="font-size:12px">Estas perguntas são <b>opcionais</b>, mas ajudam o seu professor a acompanhar melhor a sua evolução.</p>
+    <div class="fi-hd"><small>Parte 3 · opcional</small><b>Para ficar ainda mais completo</b></div>
+    <div class="fi-note">Estas perguntas são <b>opcionais</b>, mas ajudam o seu professor a acompanhar melhor a sua evolução.</div>
     <div class="tr-field"><label>Peso atual (kg)</label><input id="uf-pesoAtual" type="text" inputmode="decimal"></div>
     <div class="tr-field"><label>Medidas (cm)</label><div class="fi-meds">${MEDS.map(([k, n]) => `<div class="tr-field"><label>${n}</label><input data-um="${k}" inputmode="decimal"></div>`).join('')}</div></div>
     <div class="tr-field"><label>Teve alguma dor ou lesão nesse mês? Onde e como foi?</label><textarea id="uf-dores" rows="2"></textarea></div>
@@ -555,7 +555,7 @@ function atualizarFisico() {
       <label class="fi-check"><input type="radio" name="uf-fb" value="Sim"> <span>Sim, quero o feedback</span></label>
       <label class="fi-check"><input type="radio" name="uf-fb" value="Não"> <span>Não precisa</span></label></div>
     <button class="tr-btn solid tr-fin" id="uf-send" style="margin-top:18px">Enviar atualização</button>`);
-  const inner = $('.lbs-in', o);
+  const inner = $('.lbs-in', o); o.classList.add('lbs-forms');
   let ad = null; const files = {};
   $('#uf-ad', inner).addEventListener('click', e => { const b = e.target.closest('.rt-b'); if (!b) return; $$('#uf-ad .rt-b', inner).forEach(x => x.classList.remove('on')); b.classList.add('on'); ad = +b.dataset.v; });
   const notas = {};

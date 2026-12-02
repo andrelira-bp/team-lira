@@ -94,6 +94,47 @@ body{background:var(--black);color:var(--white);font-family:'Segoe UI',Arial,san
 .uf-guia{margin:0 0 14px;border:1px solid var(--lx-edge,#3a2f18);border-radius:14px;padding:12px;background:#f7f5f0;text-align:center;}
 .uf-guia-t{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7a6330;margin-bottom:8px;font-weight:600;}
 .uf-guia img{width:100%;max-width:420px;height:auto;border-radius:8px;display:block;margin:0 auto;}
+/* ---------- formulários do aluno (anamnese e atualização do físico): cartões brancos/marfim, texto escuro, seções bem separadas ---------- */
+.lbs-forms .fi-body,.lbs-forms .lbs-in{color:#f3ecdc;}
+.lbs-forms .fi-prog{height:6px;background:#2a2316;border-radius:99px;overflow:hidden;margin:6px 0 16px;}
+.lbs-forms .fi-prog i{display:block;height:100%;background:linear-gradient(90deg,#8C6A2B,#E8CE92);border-radius:99px;}
+.lbs-forms .fi-hd{display:flex;flex-direction:column;gap:2px;margin:22px 0 12px;padding:12px 16px;border-radius:14px;background:linear-gradient(135deg,#C9A45C,#E8CE92 55%,#B9821A);color:#14100a;box-shadow:0 8px 22px -12px rgba(0,0,0,.9);}
+.lbs-forms .fi-hd small{font-size:10px;letter-spacing:.22em;text-transform:uppercase;font-weight:700;color:#4a3410;}
+.lbs-forms .fi-hd b{font-family:var(--head);font-style:italic;text-transform:uppercase;font-size:22px;letter-spacing:.03em;font-weight:700;line-height:1.1;color:#14100a;}
+.lbs-forms .fi-note,.lbs-forms .tr-field,.lbs-forms .tr-box,.lbs-forms .uf-pose{
+  background:linear-gradient(165deg,#fffdf8,#f4ecdb);border:1px solid #d9c9a2;border-radius:16px;color:#1d1810;
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.85),inset 0 1px 0 #fff;--white:#1d1810;--gray:#5b5242;--gold:#8C6A2B;--gold-lt:#6b4a12;}
+.lbs-forms .fi-note{padding:16px;margin:0 0 14px;font-size:14px;line-height:1.65;white-space:pre-line;}
+.lbs-forms .tr-field{padding:16px;margin-bottom:14px;}
+.lbs-forms .tr-box{padding:16px;margin-bottom:14px;}
+.lbs-forms .tr-box p{color:#2f2813!important;line-height:1.6;}
+.lbs-forms .tr-field>label:not(.fi-check),.lbs-forms .fi-sint span{display:block;color:#1d1810;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;line-height:1.5;margin-bottom:10px;}
+.lbs-forms .tr-field input[type=text],.lbs-forms .tr-field input[type=tel],.lbs-forms .tr-field input[type=date],.lbs-forms .tr-field input:not([type]),.lbs-forms .tr-field textarea,.lbs-forms .tr-field select{
+  background:#fff!important;border:1px solid #cdb98a!important;border-radius:12px;color:#1d1810!important;font-size:15px;padding:13px 14px;width:100%;box-sizing:border-box;}
+.lbs-forms .tr-field textarea{min-height:92px;line-height:1.5;}
+.lbs-forms #uf-nome{min-height:50px;}
+.lbs-forms .tr-field input:focus,.lbs-forms .tr-field textarea:focus,.lbs-forms .tr-field select:focus{border-color:#8C6A2B!important;box-shadow:0 0 0 3px rgba(201,164,92,.3);outline:none;}
+.lbs-forms .tr-field select option{background:#fff;color:#1d1810;}
+.lbs-forms .fi-check{background:#fff;border:1px solid #d9c9a2;color:#1d1810;border-radius:12px;padding:13px 14px;margin:8px 0;font-size:14px;line-height:1.45;}
+.lbs-forms .fi-check:has(input:checked){background:#f6e6bd;border-color:#B9821A;font-weight:600;}
+.lbs-forms .fi-check{display:flex!important;align-items:center;gap:12px;}
+.lbs-forms .fi-check input{width:22px!important;height:22px!important;flex:0 0 22px;padding:0!important;margin:0;border:0!important;background:none!important;box-shadow:none!important;accent-color:#8C6A2B;}
+.lbs-forms .fi-check span{color:#1d1810;flex:1;letter-spacing:0!important;text-transform:none!important;font-size:14px!important;font-weight:inherit;}
+.lbs-forms .fi-sint{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #e6dcc2;}
+.lbs-forms .fi-sint span{margin:0;font-size:13px;font-weight:500;flex:1;}
+.lbs-forms .fi-sint select{width:auto!important;min-width:140px;padding:9px 10px;font-size:13px;}
+.lbs-forms .rt-b{background:#fff;border:1px solid #cdb98a;color:#3b3322;font-weight:700;}
+.lbs-forms .rt-b.on{background:linear-gradient(135deg,#C9A45C,#E8CE92);color:#14100a;border-color:#B9821A;}
+.lbs-forms .uf-pose{padding:14px;}
+.lbs-forms .uf-instr{color:#3b3322;font-size:13px;line-height:1.55;}
+.lbs-forms .uf-ph{background:#fff;border:1.5px dashed #B9821A;color:#6b4a12;}
+.lbs-forms .uf-ph.solid{background:linear-gradient(135deg,#C9A45C,#E8CE92);color:#14100a;border:1px solid #B9821A;}
+.lbs-forms .uf-guia{background:#fff;border-color:#d9c9a2;}
+.lbs-forms .fi-meds{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.lbs-forms .fi-meds .tr-field{background:none;border:0;box-shadow:none;padding:0;margin:0;}
+.lbs-forms .fi-meds .tr-field>label{font-size:12px;margin-bottom:4px;}
+.lbs-forms .tr-btn.solid{color:#120d05;}
+.lbs-forms #an-e{color:#ff9a94;}
 @media(max-width:430px){#screen-admin .top-bar{padding:10px 12px;gap:8px;}#screen-admin .top-bar img{height:26px;}#screen-admin .top-bar-title{letter-spacing:1px;font-size:13px;}}
 .top-bar{background:var(--dark);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #222;position:sticky;top:0;z-index:100;}
 .top-bar img{height:28px;width:auto;}
@@ -4663,7 +4704,7 @@ window.saveCustomPhrase = saveCustomPhrase;
 
 </script>
 <script type="module" src="treinos.js?v=8"></script>
-<script type="module" src="ficha.js?v=11"></script>
+<script type="module" src="ficha.js?v=12"></script>
 <script type="module" src="painelaluno.js?v=2"></script>
 <script type="module" src="extras.js?v=15"></script>
 </body>
