@@ -21,7 +21,7 @@ function closeSheet() { if (_s) { _s.remove(); _s = null; document.body.style.ov
 function sheet(kicker, title, html) {
   closeSheet();
   const o = document.createElement('div');
-  o.className = 'lbs'; o.style.zIndex = 6600;
+  o.className = 'lbs'; o.style.zIndex = 6800;
   o.innerHTML = `<div class="lbs-in"><div class="back-link" data-x="1">${ic('chev-l')}Voltar</div>
     <div class="lux-kicker">${kicker}</div><div class="lux-title">${title}</div><div class="fi-body">${html}</div></div>`;
   o.addEventListener('click', e => { if (e.target.closest('[data-x]')) closeSheet(); });
@@ -413,10 +413,10 @@ function openPanel(kicker, title, ctx, tabList, first) {
   go(first);
 }
 function evolucao() { const me = LB().me(); openPanel('Acompanhamento', 'Minha <em>evolução</em>', { uid: me.uid, name: me.name, admin: false }, [['aval', 'Avaliações'], ['fotos', 'Fotos'], ['metas', 'Metas']], 'aval'); }
-async function ficha(u) {
+async function ficha(u, first) {
   if (!u || !u.uid) return;
   await adoptFor(u);
-  openPanel('Ficha do aluno', esc((u.name || '').split(' ')[0]) + ' <em>completa</em>', { uid: u.uid, name: u.name, email: u.email, admin: true }, [['anam', 'Anamnese'], ['upd', 'Atualiz.'], ['aval', 'Avaliações'], ['fotos', 'Fotos'], ['metas', 'Metas']], 'anam');
+  openPanel('Ficha do aluno', esc((u.name || '').split(' ')[0]) + ' <em>completa</em>', { uid: u.uid, name: u.name, email: u.email, admin: true }, [['anam', 'Anamnese'], ['upd', 'Atualiz.'], ['aval', 'Avaliações'], ['fotos', 'Fotos'], ['metas', 'Metas']], ['anam', 'upd', 'aval', 'fotos', 'metas'].includes(first) ? first : 'anam');
 }
 
 // avisos para a central de notificações do aluno

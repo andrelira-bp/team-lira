@@ -16,7 +16,7 @@ const dayDiff = (a, b) => Math.round((new Date(a + 'T12:00:00') - new Date(b + '
 const GR = () => (window.LBT && window.LBT.GRUPOS) || {};
 const RPE = ['Muito leve', 'Leve', 'Moderada', 'Pouco intensa', 'Intensa', 'Muito intensa', 'Muito, muito intensa', 'Exaustão máxima'];
 
-const P = { u: null, plan: { routines: [], cardio: [] }, logs: [], notes: [], tab: 'treinos', ri: -1, edit: null, showArch: false, loaded: false };
+const P = { u: null, plan: { routines: [], cardio: [] }, logs: [], notes: [], tab: 'menu', ri: -1, edit: null, showArch: false, loaded: false };
 let ov = null;
 
 // ----------------------------------------------------------------- base
@@ -62,7 +62,7 @@ function volumeResumo(w) {
 async function open(u) {
   if (!u || !u.uid) return;
   closePanel();
-  Object.assign(P, { u, plan: { routines: [], cardio: [] }, logs: [], notes: [], tab: 'treinos', ri: -1, edit: null, showArch: false, loaded: false });
+  Object.assign(P, { u, plan: { routines: [], cardio: [] }, logs: [], notes: [], tab: 'menu', ri: -1, edit: null, showArch: false, loaded: false });
   ov = document.createElement('div');
   ov.className = 'lbs'; ov.style.zIndex = 6700;
   ov.innerHTML = '<div class="lbs-in"><div class="tr-empty">Carregando painel do aluno...</div></div>';
@@ -89,22 +89,51 @@ function engagement() {
   return { last, avg, risk, total: logs.length };
 }
 
+const VIEW_TITLES = { treinos: 'Treinos', aerobico: 'Aeróbico', freq: 'Frequência', notas: 'Anotações', avisos: 'Avisar o aluno' };
+function pillsHtml(en) {
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px">${pill(en.risk ? ['Em risco', 'red'] : ['Engajado', 'green'])}<span class="tr-pill" style="margin:0">Último treino: ${en.last == null ? 'nunca' : en.last === 0 ? 'hoje' : 'há ' + en.last + ' dia' + (en.last > 1 ? 's' : '')}</span><span class="tr-pill" style="margin:0">Média: ${en.avg}x/semana</span></div>`;
+}
+// menu principal do aluno: escolher o que abrir
+function vMenu(en) {
+  const ativas = P.plan.routines.filter(r => !r.archived).length, cardio = (P.plan.cardio || []).length;
+  const T = (k, icon, n, sub) => `<button class="hub-tile" data-pa="go" data-v="${k}"><span class="hub-ic"><svg class="ic"><use href="#i-${icon}"/></svg></span><span><b>${n}</b><small>${sub}</small></span></button>`;
+  return `<div class="hub-sec">Treino</div><div class="hub-grid">
+      ${T('treinos', 'dumbbell', 'Treinos', ativas + (ativas === 1 ? ' rotina ativa' : ' rotinas ativas'))}
+      ${T('aerobico', 'pulse', 'Aeróbico', cardio ? cardio + ' prescrito' + (cardio > 1 ? 's' : '') : 'Nenhum prescrito')}
+      ${T('freq', 'calendar', 'Frequência', en.avg + 'x por semana')}
+      ${T('avisos', 'bell', 'Avisar o aluno', 'Treino novo, dieta, físico')}
+    </div>
+    <div class="hub-sec">Acompanhamento</div><div class="hub-grid">
+      ${T('f:anam', 'list', 'Anamnese', 'Cadastro completo')}
+      ${T('f:upd', 'check', 'Atualizações', 'Formulários do físico')}
+      ${T('f:aval', 'pulse', 'Avaliações', 'Peso, medidas e gráfico')}
+      ${T('f:fotos', 'camera', 'Fotos', 'Anamnese e atualizações')}
+      ${T('f:metas', 'target', 'Metas', 'Objetivos do aluno')}
+    </div>
+    <div class="hub-sec">Outros</div><div class="hub-grid">
+      ${T('notas', 'file', 'Anotações', P.notes.length ? P.notes.length + ' anotaç' + (P.notes.length > 1 ? 'ões' : 'ão') : 'Só você vê')}
+      ${T('wa', 'wa', 'WhatsApp', 'Conversar com o aluno')}
+    </div>`;
+}
 function render() {
   if (!ov) return;
-  const u = P.u, en = engagement();
-  const tabs = [['treinos', 'Treinos'], ['aerobico', 'Aeróbico'], ['freq', 'Frequência'], ['notas', 'Anotações'], ['ficha', 'Ficha']];
-  let h = `<div class="back-link" data-pa="close">${ic('chev-l')}Voltar</div>
-    <div class="lux-kicker">Painel do aluno</div><div class="lux-title">${esc((u.name || '').split(' ')[0])} <em>${esc((u.name || '').split(' ').slice(1).join(' '))}</em></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px">${pill(en.risk ? ['Em risco', 'red'] : ['Engajado', 'green'])}<span class="tr-pill" style="margin:0">Último treino: ${en.last == null ? 'nunca' : en.last === 0 ? 'hoje' : 'há ' + en.last + ' dia' + (en.last > 1 ? 's' : '')}</span><span class="tr-pill" style="margin:0">Média: ${en.avg}x/semana</span></div>
-    <div class="seg" style="margin-bottom:16px">${tabs.map(([k, n]) => `<button class="${P.tab === k ? 'on' : ''}" data-pa="tab" data-t="${k}">${n}</button>`).join('')}</div>`;
-  if (P.tab === 'treinos') h += P.edit ? vEdit() : vList();
-  else if (P.tab === 'aerobico') h += vCardio();
-  else if (P.tab === 'freq') h += vFreq();
-  else if (P.tab === 'notas') h += vNotas();
-  else if (P.tab === 'ficha') h += vFicha();
+  const u = P.u, en = engagement(), nome = String(u.name || '').split(' ');
+  let h;
+  if (P.tab === 'menu') {
+    h = `<div class="back-link" data-pa="close">${ic('chev-l')}Voltar</div>
+      <div class="lux-kicker">Painel do aluno</div><div class="lux-title">${esc(nome[0])} <em>${esc(nome.slice(1).join(' '))}</em></div>${pillsHtml(en)}${vMenu(en)}`;
+  } else {
+    h = `<div class="back-link" data-pa="menu">${ic('chev-l')}Menu do aluno</div>
+      <div class="lux-kicker">${esc(nome[0])}</div><div class="lux-title">${esc(VIEW_TITLES[P.tab] || '')}</div>`;
+    if (P.tab === 'treinos') h += P.edit ? vEdit() : vList();
+    else if (P.tab === 'aerobico') h += vCardio();
+    else if (P.tab === 'freq') h += vFreq();
+    else if (P.tab === 'notas') h += vNotas();
+    else if (P.tab === 'avisos') h += vAvisos();
+  }
   const y = ov.scrollTop;
   ov.innerHTML = `<div class="lbs-in">${h}</div>`;
-  ov.scrollTop = y;
+  ov.scrollTop = P.tab === 'menu' || P.fresh ? 0 : y; P.fresh = false;
 }
 
 // ----------------------------------------------------------------- treinos: lista
@@ -329,12 +358,11 @@ function vNotas() {
     <div style="margin-top:16px">${P.notes.length ? P.notes.slice().sort((a, b) => b.at - a.at).map(n => `<div class="tr-box"><div style="font-size:11px;color:var(--gray)">${esc(fmtDate(dayKey(n.at)))}</div><div style="font-size:13px;margin:6px 0;white-space:pre-wrap">${esc(n.text)}</div><button class="tr-btn sm danger" data-pa="delNote" data-id="${esc(n.id)}">Excluir</button></div>`).join('') : '<div class="tr-empty">Nenhuma anotação ainda.</div>'}</div>`;
 }
 
-// ----------------------------------------------------------------- ficha
-function vFicha() {
-  return `<p style="font-size:13px;color:var(--gray);margin:0 0 12px">Anamnese, atualizações do físico, avaliações, fotos e metas do aluno, tudo em uma ficha.</p>
-    <button class="tr-btn solid tr-fin" data-pa="ficha">Abrir ficha completa</button>
-    <div class="tr-section-title" style="margin-top:18px">Avisar o aluno (push)</div>
-    <div class="tr-row"><button class="tr-btn" data-pa="notice" data-k="treino">Treino novo</button><button class="tr-btn" data-pa="notice" data-k="dieta">Dieta nova</button></div>
+// ----------------------------------------------------------------- avisos (push)
+function vAvisos() {
+  return `<p style="font-size:13px;color:var(--gray);margin:0 0 14px">Envia uma notificação para o celular do aluno (se ele tiver ativado os avisos) e deixa o recado no sino dele.</p>
+    <div class="tr-row"><button class="tr-btn solid" data-pa="notice" data-k="treino">Treino novo disponível</button></div>
+    <div class="tr-row" style="margin-top:8px"><button class="tr-btn solid" data-pa="notice" data-k="dieta">Dieta nova disponível</button></div>
     <div class="tr-row" style="margin-top:8px"><button class="tr-btn" data-pa="notice" data-k="fisico">Responder atualização do físico</button></div>`;
 }
 
@@ -343,7 +371,13 @@ async function onClick(e) {
   const b = e.target.closest('[data-pa]'); if (!b) return;
   const a = b.dataset.pa, i = +b.dataset.i, wi = +b.dataset.w, ei = +b.dataset.e;
   if (a === 'close') return closePanel();
-  if (a === 'tab') { P.tab = b.dataset.t; P.edit = null; return render(); }
+  if (a === 'menu') { P.tab = 'menu'; P.edit = null; P.fresh = true; return render(); }
+  if (a === 'go') {
+    const v = b.dataset.v;
+    if (v.startsWith('f:')) return window.LBF && window.LBF.ficha(P.u, v.slice(2));
+    if (v === 'wa') return window.LBX && window.LBX.waOpen(P.u);
+    P.tab = v; P.edit = null; P.fresh = true; return render();
+  }
   if (a === 'toggleArch') { P.showArch = !P.showArch; return render(); }
   if (a === 'newR') { const t = today(); P.edit = { _new: true, rid: uid8() + uid8(), name: '', goal: '', level: '', notes: '', validFrom: t, validTo: addDays(t, 30), hidden: false, autoArchive: false, workouts: [newWorkout(1)] }; return render(); }
   if (a === 'openR') { P.edit = JSON.parse(JSON.stringify(P.plan.routines[i])); P.edit.workouts = P.edit.workouts || []; return render(); }
@@ -396,7 +430,6 @@ async function onClick(e) {
   }
   if (a === 'delNote') { if (!confirm('Excluir esta anotação?')) return; const items = P.notes.filter(n => n.id !== b.dataset.id); try { await LB().set('studentNotes', P.u.uid, { uid: P.u.uid, items }); P.notes = items; render(); } catch (er) { LB().toast('Não foi possível excluir'); } return; }
   // ficha e avisos
-  if (a === 'ficha') return window.LBF && window.LBF.ficha(P.u);
   if (a === 'notice') return window.sendNotice && window.sendNotice(b.dataset.k);
 }
 
