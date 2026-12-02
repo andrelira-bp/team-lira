@@ -1768,6 +1768,15 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
   window.openRules=function(){document.getElementById('rules-modal').style.display='flex';};
   window.closeRules=function(){document.getElementById('rules-modal').style.display='none';};
   if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){
+    var hadCtl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      if(!hadCtl) return; // primeira instalacao: nada a avisar
+      if(document.getElementById('lb-update')) return;
+      var b = document.createElement('div'); b.id = 'lb-update';
+      b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;z-index:99999;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:#14100a;border:1px solid #c9a45c;color:#f3ecdc;font:600 13px Montserrat,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.6)';
+      b.innerHTML = '<span>Nova versão do app disponível</span><button style="padding:8px 14px;border:0;border-radius:10px;background:#c9a45c;color:#14100a;font:700 12px Montserrat,sans-serif;cursor:pointer" onclick="location.reload()">Atualizar</button>';
+      document.body.appendChild(b);
+    });
     window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
   }
 })();
@@ -4639,7 +4648,7 @@ function saveCustomPhrase() {
 window.saveCustomPhrase = saveCustomPhrase;
 
 </script>
-<script type="module" src="treinos.js?v=7"></script>
+<script type="module" src="treinos.js?v=8"></script>
 <script type="module" src="ficha.js?v=7"></script>
 <script type="module" src="painelaluno.js?v=1"></script>
 <script type="module" src="extras.js?v=15"></script>

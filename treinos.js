@@ -548,6 +548,8 @@ function adminInput(e) { const b = e.target.dataset && e.target.dataset.bind; if
 const P = { q: '', g: '', e: '', n: 60 };
 const EQ = { 'cabo-polia': 'Cabo / polia', 'maquina': 'Máquina', 'halteres': 'Halteres', 'barra': 'Barra', 'barra-w': 'Barra W', 'smith': 'Smith', 'peso-corporal': 'Peso corporal', 'elastico': 'Elástico', 'kettlebell': 'Kettlebell', 'barra-fixa': 'Barra fixa', 'paralelas': 'Paralelas', 'bola-suica': 'Bola suíça', 'banco': 'Banco', 'a-definir': 'Equipamento a definir' };
 const normTxt = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// nomes diferentes para a mesma coisa (como voce chama no MFIT x como o exercicio aparece na biblioteca)
+const SYN = (() => { const g = [['polia', 'cabo', 'cable', 'crossover'], ['hammer', 'alavanca', 'lever', 'maquina'], ['maquina', 'alavanca', 'lever', 'machine'], ['voador', 'crucifixo', 'peck', 'fly'], ['puxada', 'pulley', 'pulldown', 'puxador'], ['remada', 'row'], ['halter', 'halteres', 'dumbbell'], ['halteres', 'halter', 'dumbbell'], ['agachamento', 'squat', 'agacho'], ['flexora', 'curl', 'mesa flexora'], ['extensora', 'extension'], ['abdominal', 'crunch', 'abdomen'], ['panturrilha', 'gemeos', 'calf'], ['triceps', 'tricep', 'testa', 'pushdown'], ['biceps', 'bicep', 'rosca'], ['gluteo', 'gluteos', 'glute'], ['ombro', 'ombros', 'shoulder'], ['corda', 'rope'], ['inclinado', 'incline'], ['declinado', 'decline'], ['unilateral', 'one arm', 'single']]; const m = {}; g.forEach(a => a.forEach(w => { m[w] = [...new Set([...(m[w] || [w]), ...a.map(normTxt)])]; })); return m; })();
 function relev(x, words, phrase) {
   const n = normTxt(x.n); let s = 0;
   if (n.includes(phrase)) s += 6;
@@ -561,12 +563,13 @@ async function pickerRender(host, onPick) {
   if (!host) return;
   host.innerHTML = '<div class="tr-empty">Carregando exercícios...</div>';
   let cat; try { cat = await catalog(); } catch (e) { host.innerHTML = '<div class="tr-empty">Não foi possível carregar o catálogo de exercícios.</div>'; return; }
-  cat.forEach(x => { if (!x._n) x._n = normTxt(x.n + ' ' + (EQ[x.e] || x.e) + ' ' + (GRUPOS[x.g] || x.g)); });
+  cat.forEach(x => { if (!x._n) x._n = normTxt(x.n + ' ' + (EQ[x.e] || x.e) + ' ' + (GRUPOS[x.g] || x.g) + ' ' + String(x.i || '').split('/').pop().replace(/-/g, ' ')); });
   const eqCount = {}; cat.forEach(x => { eqCount[x.e] = (eqCount[x.e] || 0) + 1; });
   const eqList = Object.keys(eqCount).sort((p, q) => eqCount[q] - eqCount[p]);
   const draw = () => {
     const words = normTxt(P.q).split(/\s+/).filter(Boolean);
-    const all = cat.filter(x => (!P.g || x.g === P.g) && (!P.e || x.e === P.e) && words.every(w => x._n.includes(w)));
+    const alts = words.map(w => SYN[w] || [w]);
+    const all = cat.filter(x => (!P.g || x.g === P.g) && (!P.e || x.e === P.e) && alts.every(a => a.some(w => x._n.includes(w))));
     // os mais relevantes primeiro: frase inteira > comeca com a 1a palavra > palavras proximas > ordem alfabetica
     const phrase = words.join(' ');
     if (words.length) all.sort((x, y) => relev(y, words, phrase) - relev(x, words, phrase) || String(x.n).localeCompare(String(y.n)));
