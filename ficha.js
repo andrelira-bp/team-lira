@@ -541,7 +541,7 @@ function atualizarFisico() {
     <div class="tr-field"><label>De 0-10, qual nota você daria a sua adesão no último mês ao protocolo atual (Seja honesto(a) não só comigo, para principalmente consigo) *</label><div class="rt" id="uf-ad" style="display:grid;grid-template-columns:repeat(5,1fr)">${adesaoBtns}</div></div>
     ${perguntas}
     <div class="fi-hd"><small>Parte 3 · opcional</small><b>Para ficar ainda mais completo</b></div>
-    <div class="fi-note">Estas perguntas são <b>opcionais</b>, mas ajudam o seu professor a acompanhar melhor a sua evolução.</div>
+    <div class="fi-note">Estas perguntas são opcionais, mas ajudam o seu professor a acompanhar melhor a sua evolução.</div>
     <div class="tr-field"><label>Peso atual (kg)</label><input id="uf-pesoAtual" type="text" inputmode="decimal"></div>
     <div class="tr-field"><label>Medidas (cm)</label><div class="fi-meds">${MEDS.map(([k, n]) => `<div class="tr-field"><label>${n}</label><input data-um="${k}" inputmode="decimal"></div>`).join('')}</div></div>
     <div class="tr-field"><label>Teve alguma dor ou lesão nesse mês? Onde e como foi?</label><textarea id="uf-dores" rows="2"></textarea></div>
