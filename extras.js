@@ -327,7 +327,7 @@ async function adminToday() {
   const box = $('#admin-today'); if (!box) return;
   try { await adminLoad(); } catch (e) { box.innerHTML = ''; return; }
   const t = today(), list = AD.dayList(t);
-  box.innerHTML = `<div class="card-title">Compromissos de hoje</div>` + (list.length ? list.map(apptRow).join('') : '<div style="color:var(--gray);font-size:13px">Nenhum compromisso marcado para hoje.</div>')
+  box.innerHTML = `<div class="card-title">Compromissos de hoje</div>` + (list.length ? list.map(apptRow).join('') : '<div class="tr-empty">Nenhum compromisso marcado para hoje.</div>')
     + `<button class="eng-btn ghost" style="width:100%;margin-top:12px" data-ag="open">Abrir agenda</button>`
     + ((window.Notification && Notification.permission === 'default') ? `<button class="eng-btn ghost" style="width:100%;margin-top:8px" data-ag="allow">Ativar avisos no celular</button>` : '');
   bindAppts(box);
@@ -403,7 +403,7 @@ function renderAgenda() {
     }
     body += '</div>';
     const l = AD.dayList(AD.day);
-    body += `<div class="tr-section-title">${fmtDay(AD.day)}</div>` + (l.length ? l.map(apptRow).join('') : '<div style="color:var(--gray);font-size:13px">Nada marcado neste dia.</div>');
+    body += `<div class="tr-section-title">${fmtDay(AD.day)}</div>` + (l.length ? l.map(apptRow).join('') : '<div class="tr-empty">Nada marcado neste dia.</div>');
   }
   h += `<div class="ag-nav"><button class="ap-b" data-ag="prev">${ic('chev-l')}</button><b>${nav}</b><button class="ap-b" data-ag="next">${ic('chev-r')}</button></div>
     <div class="tr-row" style="margin:0 0 14px"><button class="tr-btn" data-ag="todaybtn">Hoje</button><button class="tr-btn solid" data-ag="new">${ic('plus')} Novo compromisso</button></div>` + body + slotsHtml();
@@ -571,10 +571,10 @@ async function adminAcomp() {
       ${f.pain ? `<div class="fbk-t"><small>Dores</small>${esc(f.pain)}</div>` : ''}${f.comment ? `<div class="fbk-t"><small>Comentário</small>${esc(f.comment)}</div>` : ''}
       <textarea class="fbk-r" placeholder="Sua resposta ao aluno...">${esc(f.reply || '')}</textarea>
       <div class="tr-row"><button class="tr-btn solid" data-ac="reply">Responder</button><button class="tr-btn" data-ac="wa">${ic('wa')} WhatsApp</button></div></div>`).join('')
-    : '<div style="color:var(--gray);font-size:13px;margin-bottom:14px">Nenhum feedback recebido nesta semana.</div>';
+    : '<div class="tr-empty">Nenhum feedback recebido nesta semana.</div>';
   h += `<div class="card-title" style="margin-top:18px">Ainda não enviaram (${missing.length}) · só quem está marcado</div>`;
   h += missing.length ? missing.map(u => `<div class="ap-row" data-uid="${u.uid}"><div class="ap-who"><b>${esc(u.name)}</b><span>${u.lastCheckinDate ? 'Último check-in: ' + fmtBR(u.lastCheckinDate) : 'Sem check-ins'}</span></div>
-      <div class="ap-act"><button class="ap-b wa" data-ac="cobrar" aria-label="WhatsApp">${ic('wa')}</button></div></div>`).join('') : '<div style="color:var(--success);font-size:13px">Todos enviaram. 🎉</div>';
+      <div class="ap-act"><button class="ap-b wa" data-ac="cobrar" aria-label="WhatsApp">${ic('wa')}</button></div></div>`).join('') : '<div class="tr-empty">Todos enviaram. 🎉</div>';
   // vencimentos
   const pl = {}; plans.forEach(p => { pl[p.id] = p; });
   const ven = [];
@@ -587,12 +587,12 @@ async function adminAcomp() {
   const near = ven.map(x => ({ ...x, n: daysLeft(x.d) })).filter(x => x.n <= 10).sort((a, b) => a.n - b.n);
   h += `<div class="card-title" style="margin-top:18px">Vencimentos (${near.length})</div>`;
   h += near.length ? near.map(x => `<div class="ap-row ${x.n < 0 ? 'late' : ''}" data-uid="${x.u.uid}" data-k="${esc(x.kind)}" data-d="${x.d}"><div class="ap-who"><b>${esc(x.u.name)}</b><span>${esc(x.kind)} · ${x.n < 0 ? 'venceu há ' + (-x.n) + ' d' : x.n === 0 ? 'vence hoje' : 'vence em ' + x.n + ' d'} (${fmtBR(x.d)})</span></div>
-      <div class="ap-act"><button class="ap-b wa" data-ac="venc" aria-label="WhatsApp">${ic('wa')}</button></div></div>`).join('') : '<div style="color:var(--success);font-size:13px">Nada vencendo nos próximos 10 dias.</div>';
+      <div class="ap-act"><button class="ap-b wa" data-ac="venc" aria-label="WhatsApp">${ic('wa')}</button></div></div>`).join('') : '<div class="tr-empty">Nada vencendo nos próximos 10 dias.</div>';
   // sem treinar
   const idle = AD.users.filter(u => !u.lastCheckinDate || daysLeft(u.lastCheckinDate) <= -7).sort((a, b) => (a.lastCheckinDate || '').localeCompare(b.lastCheckinDate || ''));
   h += `<div class="card-title" style="margin-top:18px">Sem check-in há 7+ dias (${idle.length})</div>`;
   h += idle.length ? idle.slice(0, 15).map(u => `<div class="ap-row" data-uid="${u.uid}"><div class="ap-who"><b>${esc(u.name)}</b><span>${u.lastCheckinDate ? 'há ' + (-daysLeft(u.lastCheckinDate)) + ' dias' : 'nunca fez check-in'}</span></div>
-      <div class="ap-act"><button class="ap-b wa" data-ac="idle" aria-label="WhatsApp">${ic('wa')}</button></div></div>`).join('') : '<div style="color:var(--success);font-size:13px">Todos ativos.</div>';
+      <div class="ap-act"><button class="ap-b wa" data-ac="idle" aria-label="WhatsApp">${ic('wa')}</button></div></div>`).join('') : '<div class="tr-empty">Todos ativos.</div>';
   box.innerHTML = h;
   if (!box.dataset.acBound) {
     box.dataset.acBound = '1';
@@ -631,7 +631,7 @@ async function adminNutri() {
     <button class="tr-btn solid tr-fin" id="nu-up">Enviar PDF</button>
     <div class="card-title" style="margin-top:20px">Alunos com protocolo (${metas.length})</div>`;
   h += metas.length ? metas.map(m => `<div class="ap-row" data-uid="${m.id}"><div class="ap-who"><b>${esc(userOf(m.id).name || m.id)}</b><span>${esc(m.name || '')} · ${Math.round((m.size || 0) / 1024)} KB · ${fmtBR(new Date(m.updatedAt - 3 * 3600000).toISOString().slice(0, 10))}</span></div>
-    <div class="ap-act"><button class="ap-b" data-nu="open" aria-label="Abrir">${ic('file')}</button><button class="ap-b x" data-nu="del" aria-label="Remover">×</button></div></div>`).join('') : '<div style="color:var(--gray);font-size:13px">Nenhum protocolo anexado ainda.</div>';
+    <div class="ap-act"><button class="ap-b" data-nu="open" aria-label="Abrir">${ic('file')}</button><button class="ap-b x" data-nu="del" aria-label="Remover">×</button></div></div>`).join('') : '<div class="tr-empty">Nenhum protocolo anexado ainda.</div>';
   box.innerHTML = h;
   $('#nu-up', box).onclick = async () => {
     const uid = $('#nu-u', box).value, f = $('#nu-f', box).files[0];
