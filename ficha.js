@@ -422,7 +422,7 @@ function goalForm(ctx, assess, items, done) {
 // =====================================================================
 //                    PAINÉIS (aluno e professor)
 // =====================================================================
-const UPD = [['adesao', 'Nota de adesão ao protocolo (1 a 10)'], ['just', 'Gostaria de justificar sua resposta dada acima?'], ['altura', 'Qual sua altura?'], ['peso', 'Você saberia me relatar seu peso em jejum?'], ['fome', 'Como está a sua fome?'], ['cardio', 'Em relação a meta de cardio, está conseguindo fazê-la? A quantidade estipulada está dentro da sua rotina?'], ['livres', 'Como foram as suas refeições livres (frequência e escolhas alimentares)?'], ['percep', 'Como foi sua auto percepção das mudanças do seu físico esse mês?'], ['recup', 'Como está a sua recuperação entre uma sessão de treino e outra? Sentindo-se 100% recuperado(a)?'], ['volume', 'Sente que há margem para progressão de volume de treino (mais séries) em alguma musculatura? Se sim, qual(is)?'], ['tempo', 'Caso tenha respondido sim para a pergunta acima, você possui tempo para fazer essas séries a mais?'], ['carga', 'Alguma dificuldade em progredir carga em algum exercício específico?'], ['extra', 'Gostaria de acrescentar algo?']];
+const UPD = [['adesao', 'Nota de adesão ao protocolo (1 a 10)'], ['just', 'Gostaria de justificar sua resposta dada acima?'], ['altura', 'Qual sua altura?'], ['peso', 'Você saberia me relatar seu peso em jejum?'], ['fome', 'Como está a sua fome?'], ['cardio', 'Em relação a meta de cardio, está conseguindo fazê-la? A quantidade estipulada está dentro da sua rotina?'], ['livres', 'Como foram as suas refeições livres (frequência e escolhas alimentares)?'], ['percep', 'Como foi sua auto percepção das mudanças do seu físico esse mês?'], ['recup', 'Como está a sua recuperação entre uma sessão de treino e outra? Sentindo-se 100% recuperado(a)?'], ['volume', 'Sente que há margem para progressão de volume de treino (mais séries) em alguma musculatura? Se sim, qual(is)?'], ['tempo', 'Caso tenha respondido sim para a pergunta acima, você possui tempo para fazer essas séries a mais?'], ['carga', 'Alguma dificuldade em progredir carga em algum exercício específico?'], ['extra', 'Gostaria de acrescentar algo?'], ['pesoAtual', 'Peso atual (kg)'], ['medidas', 'Medidas'], ['dores', 'Dor ou lesão nesse mês'], ['sono', 'Sono no mês'], ['estresse', 'Estresse no mês'], ['treinosSem', 'Treinos por semana (média)'], ['adesaoDieta', 'Adesão à dieta'], ['adesaoTreino', 'Adesão ao treino'], ['meta', 'Meta para o próximo ciclo'], ['feedback', 'Quer feedback do professor sobre os resultados?']];
 function updCard(u) {
   const d = u.d || {};
   return `<div class="tr-box"><div class="fbk-h"><b>${fmtBR(u.date)}</b>${d.adesao ? `<span class="fbk-ok">adesão ${esc(d.adesao)}/10</span>` : ''}</div>
@@ -540,10 +540,26 @@ function atualizarFisico() {
     <p class="lux-sub" style="white-space:pre-line;font-size:12px">${esc(UPD_MENSAL)}</p>
     <div class="tr-field"><label>De 0-10, qual nota você daria a sua adesão no último mês ao protocolo atual (Seja honesto(a) não só comigo, para principalmente consigo) *</label><div class="rt" id="uf-ad" style="display:grid;grid-template-columns:repeat(5,1fr)">${adesaoBtns}</div></div>
     ${perguntas}
+    <div class="card-title" style="margin-top:22px">Para ficar ainda mais completo</div>
+    <p class="lux-sub" style="font-size:12px">Estas perguntas são <b>opcionais</b>, mas ajudam o seu professor a acompanhar melhor a sua evolução.</p>
+    <div class="tr-field"><label>Peso atual (kg)</label><input id="uf-pesoAtual" type="text" inputmode="decimal"></div>
+    <div class="tr-field"><label>Medidas (cm)</label><div class="fi-meds">${MEDS.map(([k, n]) => `<div class="tr-field"><label>${n}</label><input data-um="${k}" inputmode="decimal"></div>`).join('')}</div></div>
+    <div class="tr-field"><label>Teve alguma dor ou lesão nesse mês? Onde e como foi?</label><textarea id="uf-dores" rows="2"></textarea></div>
+    <div class="tr-field"><label>Como foi o seu sono nesse mês? (1 a 5)</label><div class="rt" id="uf-sono" style="display:grid;grid-template-columns:repeat(5,1fr)">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="rt-b" data-v="${i}">${i}</button>`).join('')}</div></div>
+    <div class="tr-field"><label>Como foi o seu nível de estresse nesse mês? (1 a 5, sendo 5 muito estressado)</label><div class="rt" id="uf-estresse" style="display:grid;grid-template-columns:repeat(5,1fr)">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="rt-b" data-v="${i}">${i}</button>`).join('')}</div></div>
+    <div class="tr-field"><label>Quantos treinos você fez por semana, em média?</label><input id="uf-treinosSem" type="text" inputmode="numeric"></div>
+    <div class="tr-field"><label>Nota de adesão à dieta no último mês (1 a 10)</label><div class="rt" id="uf-adDieta" style="display:grid;grid-template-columns:repeat(5,1fr)">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="rt-b" data-v="${i + 1}">${i + 1}</button>`).join('')}</div></div>
+    <div class="tr-field"><label>Nota de adesão ao treino no último mês (1 a 10)</label><div class="rt" id="uf-adTreino" style="display:grid;grid-template-columns:repeat(5,1fr)">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="rt-b" data-v="${i + 1}">${i + 1}</button>`).join('')}</div></div>
+    <div class="tr-field"><label>Qual a sua meta para o próximo ciclo?</label><textarea id="uf-meta" rows="2"></textarea></div>
+    <div class="tr-field"><label>Quer o feedback do professor sobre os seus resultados desse período?</label>
+      <label class="fi-check"><input type="radio" name="uf-fb" value="Sim"> <span>Sim, quero o feedback</span></label>
+      <label class="fi-check"><input type="radio" name="uf-fb" value="Não"> <span>Não precisa</span></label></div>
     <button class="tr-btn solid tr-fin" id="uf-send" style="margin-top:18px">Enviar atualização</button>`);
   const inner = $('.lbs-in', o);
   let ad = null; const files = {};
   $('#uf-ad', inner).addEventListener('click', e => { const b = e.target.closest('.rt-b'); if (!b) return; $$('#uf-ad .rt-b', inner).forEach(x => x.classList.remove('on')); b.classList.add('on'); ad = +b.dataset.v; });
+  const notas = {};
+  ['uf-sono', 'uf-estresse', 'uf-adDieta', 'uf-adTreino'].forEach(id => $('#' + id, inner).addEventListener('click', e => { const b = e.target.closest('.rt-b'); if (!b) return; $$('#' + id + ' .rt-b', inner).forEach(x => x.classList.remove('on')); b.classList.add('on'); notas[id] = +b.dataset.v; }));
   bindPickers(inner, files);
   $('#uf-send', inner).onclick = async () => {
     const nome = $('#uf-nome', inner).value.trim();
@@ -555,12 +571,21 @@ function atualizarFisico() {
     const date = today(), now = Date.now(), uid = me.uid;
     const d = { adesao: String(ad) };
     UPD_Q.forEach(([k]) => { const v = $('#uf-' + k, inner).value.trim(); if (v) d[k] = v; });
+    // complementos (todos opcionais)
+    const opt = (id, k) => { const v = $('#' + id, inner).value.trim(); if (v) d[k] = v; };
+    opt('uf-pesoAtual', 'pesoAtual'); opt('uf-dores', 'dores'); opt('uf-treinosSem', 'treinosSem'); opt('uf-meta', 'meta');
+    if (notas['uf-sono']) d.sono = notas['uf-sono'] + ' de 5'; if (notas['uf-estresse']) d.estresse = notas['uf-estresse'] + ' de 5';
+    if (notas['uf-adDieta']) d.adesaoDieta = notas['uf-adDieta'] + ' de 10'; if (notas['uf-adTreino']) d.adesaoTreino = notas['uf-adTreino'] + ' de 10';
+    const fb = $('input[name="uf-fb"]:checked', inner); if (fb) d.feedback = fb.value;
+    const meds = {}; $$('input[data-um]', inner).forEach(i => { const n = num(i.value); if (n != null) meds[i.dataset.um] = n; });
+    if (Object.keys(meds).length) d.medidas = MEDS.filter(([k]) => meds[k] != null).map(([k, n]) => n + ' ' + fix1(meds[k]) + ' cm').join(' · ');
     try {
       let enviadas = 0;
       if (Object.keys(files).length) { btn.textContent = 'Enviando fotos...'; enviadas = await sendPhotos(files, { uid, name: nome }, 'atualizacao'); }
       btn.textContent = 'Enviando...';
-      const num1 = parseFloat(String(d.peso || '').replace(',', '.').replace(/[^0-9.]/g, ''));
-      if (!isNaN(num1) && num1 >= 20 && num1 <= 300) await LB().set('assessments', rid(), { uid, name: nome, date, peso: num1, bf: null, notes: '', source: 'aluno', viaForm: true, createdAt: now });
+      const pnum = t => { const x = parseFloat(String(t || '').replace(',', '.').replace(/[^0-9.]/g, '')); return (!isNaN(x) && x >= 20 && x <= 300) ? x : null; };
+      const pesoNum = pnum(d.pesoAtual) || pnum(d.peso);
+      if (pesoNum != null || Object.keys(meds).length) await LB().set('assessments', rid(), { uid, name: nome, date, peso: pesoNum, bf: null, notes: '', ...meds, source: 'aluno', viaForm: true, createdAt: now });
       // o formulário vai por último: é ele que avisa o professor, com as fotos e as medidas já salvas
       await LB().set('monthlyUpdates', rid(), { uid, name: nome, email: String(me.email || '').toLowerCase(), date, d, src: 'app', fotos: enviadas, createdAt: now });
       closeSheet(); LB().toast('Atualização enviada. Obrigado!'); if (window.LBSound) LBSound.play('win');
