@@ -150,7 +150,7 @@ function saveRun() { if (S.run) localStorage.setItem(runKey(), JSON.stringify(S.
 
 const validRoutines = () => ((S.plan && S.plan.routines) || [])
   .map((r, i) => ({ r, i }))
-  .filter(x => { const t = LB().today(); return (!x.r.validFrom || t >= x.r.validFrom) && (!x.r.validTo || t <= x.r.validTo); });
+  .filter(x => { const t = LB().today(); return !x.r.archived && x.r.hidden !== true && (!x.r.validFrom || t >= x.r.validFrom) && (!x.r.validTo || t <= x.r.validTo); });
 
 async function student() {
   const root = $('#treinos-root'); if (!root) return;
@@ -238,6 +238,8 @@ function vList() {
       <div><b>${esc(r.name)}</b><span>${fmtDate(r.validFrom)} – ${fmtDate(r.validTo)}</span><small>${esc([r.goal, r.level].filter(Boolean).join(' | '))}</small></div>
       ${ic('chev-r').replace('class="ic"', 'class="ic chev"')}</div>`).join('');
   }
+  const cardio = (S.plan && S.plan.cardio) || [];
+  if (cardio.length) h += `<div class="tr-section-title" style="margin-top:18px">Aeróbico</div>` + cardio.map(c => `<div class="tr-box"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.tipo)}</b><span class="tr-pill" style="margin:0">${esc(c.tempo)} min</span></div><div style="font-size:12px;color:var(--gray);margin-top:4px">${esc([c.intensidade && 'Intensidade: ' + c.intensidade, c.freq && c.freq + 'x por semana'].filter(Boolean).join(' · '))}</div>${c.obs ? `<div style="font-size:13px;margin-top:6px">${esc(c.obs)}</div>` : ''}</div>`).join('');
   return h;
 }
 
@@ -283,7 +285,7 @@ function vWorkout() {
         <div class="tr-ex-meta">Séries: ${esc(ex.series || '—')}</div>
         <div class="tr-ex-meta">Carga: ${esc(runLoad(ex))}${running ? `<a data-act="load" data-i="${i}">Editar</a>` : ''}</div>
         ${ex.descanso ? `<div class="tr-ex-meta"><a data-act="rest" data-i="${i}" style="margin-left:0">Intervalo: ${esc(ex.descanso)}s</a></div>` : ''}
-        ${ex.notas ? `<div class="tr-ex-note">${esc(ex.notas)}</div>` : ''}</div>
+        ${ex.notas ? `<div class="tr-ex-note">${esc(ex.notas)}</div>` : ''}${ex.alt ? `<div class="tr-ex-note" style="margin-top:6px">Alternativo: <b>${esc(ex.alt.n)}</b></div>` : ''}</div>
       <img class="tr-gif" src="${gif(ex.id)}" loading="lazy" alt="${esc(ex.n)}" data-act="gif" data-i="${i}" ${isIso(ex) ? 'data-iso="1"' : ''}>
     </div>`;
   };
@@ -543,26 +545,49 @@ function setBind(path, val) {
 function adminInput(e) { const b = e.target.dataset && e.target.dataset.bind; if (b && A.edit) setBind(b, e.target.value); }
 
 // ---------- seletor de exercícios (também usado na aba Exercícios)
-const P = { q: '', g: '' };
+const P = { q: '', g: '', e: '', n: 60 };
+const EQ = { 'cabo-polia': 'Cabo / polia', 'maquina': 'Máquina', 'halteres': 'Halteres', 'barra': 'Barra', 'barra-w': 'Barra W', 'smith': 'Smith', 'peso-corporal': 'Peso corporal', 'elastico': 'Elástico', 'kettlebell': 'Kettlebell', 'barra-fixa': 'Barra fixa', 'paralelas': 'Paralelas', 'bola-suica': 'Bola suíça', 'banco': 'Banco', 'a-definir': 'Equipamento a definir' };
+const normTxt = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function relev(x, words, phrase) {
+  const n = normTxt(x.n); let s = 0;
+  if (n.includes(phrase)) s += 6;
+  if (n.startsWith(words[0])) s += 3;
+  words.forEach((w, i) => { const k = n.indexOf(w); if (k === 0 || (k > 0 && n[k - 1] === ' ')) s += 2; if (n.includes(w)) s += 1; });
+  const pos = words.map(w => n.indexOf(w)); if (pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1]))) s += 2; // na mesma ordem digitada
+  s -= Math.min(3, Math.max(0, n.split(' ').length - words.length) * 0.25); // nome mais curto = mais direto
+  return s;
+}
 async function pickerRender(host, onPick) {
   if (!host) return;
   host.innerHTML = '<div class="tr-empty">Carregando exercícios...</div>';
   let cat; try { cat = await catalog(); } catch (e) { host.innerHTML = '<div class="tr-empty">Não foi possível carregar o catálogo de exercícios.</div>'; return; }
+  cat.forEach(x => { if (!x._n) x._n = normTxt(x.n + ' ' + (EQ[x.e] || x.e) + ' ' + (GRUPOS[x.g] || x.g)); });
+  const eqCount = {}; cat.forEach(x => { eqCount[x.e] = (eqCount[x.e] || 0) + 1; });
+  const eqList = Object.keys(eqCount).sort((p, q) => eqCount[q] - eqCount[p]);
   const draw = () => {
-    const q = P.q.trim().toLowerCase();
-    const res = cat.filter(x => (!P.g || x.g === P.g) && (!q || x.n.toLowerCase().includes(q))).slice(0, 40);
-    $('#tr-res', host).innerHTML = res.length ? res.map(x => `<div class="tr-pick" data-id="${esc(x.i)}"><img src="${gif(x.i)}" loading="lazy" alt=""><div><b>${esc(x.n)}</b><small>${esc(GRUPOS[x.g] || x.g)}</small></div></div>`).join('') : '<div class="tr-empty">Nenhum exercício encontrado.</div>';
+    const words = normTxt(P.q).split(/\s+/).filter(Boolean);
+    const all = cat.filter(x => (!P.g || x.g === P.g) && (!P.e || x.e === P.e) && words.every(w => x._n.includes(w)));
+    // os mais relevantes primeiro: frase inteira > comeca com a 1a palavra > palavras proximas > ordem alfabetica
+    const phrase = words.join(' ');
+    if (words.length) all.sort((x, y) => relev(y, words, phrase) - relev(x, words, phrase) || String(x.n).localeCompare(String(y.n)));
+    const res = all.slice(0, P.n);
+    $('#tr-res', host).innerHTML = (all.length ? '<div style="font-size:11px;color:var(--gray);margin:2px 0 10px;letter-spacing:.06em">' + all.length.toLocaleString('pt-BR') + ' de ' + cat.length.toLocaleString('pt-BR') + ' exercícios · mostrando ' + res.length.toLocaleString('pt-BR') + '</div>' : '')
+      + (res.length ? res.map(x => `<div class="tr-pick" data-id="${esc(x.i)}"><img src="${gif(x.i)}" loading="lazy" alt=""><div><b>${esc(x.n)}</b><small>${esc(GRUPOS[x.g] || x.g)} · ${esc(EQ[x.e] || x.e)}</small></div></div>`).join('') : '<div class="tr-empty">Nenhum exercício encontrado.</div>')
+      + (all.length > res.length ? '<button class="tr-btn solid tr-fin" id="tr-more" style="margin-top:12px">Mostrar mais ' + Math.min(60, all.length - res.length) + '</button>' : '');
+    const more = $('#tr-more', host); if (more) more.onclick = () => { P.n += 60; draw(); };
   };
-  host.innerHTML = `<div class="tr-field"><input id="tr-q" class="tr-in" placeholder="Buscar exercício..." value="${esc(P.q)}"></div>
+  host.innerHTML = `<div class="tr-field"><input id="tr-q" class="tr-in" placeholder="Buscar exercício, grupo ou equipamento..." value="${esc(P.q)}"></div>
     <div class="tr-chips"><button class="tr-chip ${P.g === '' ? 'on' : ''}" data-g="">Todos</button>${Object.keys(GRUPOS).map(g => `<button class="tr-chip ${P.g === g ? 'on' : ''}" data-g="${g}">${GRUPOS[g]}</button>`).join('')}</div>
+    <div class="tr-field" style="margin-top:8px"><select id="tr-eq" class="tr-in"><option value="">Todos os equipamentos</option>${eqList.map(e => `<option value="${esc(e)}" ${P.e === e ? 'selected' : ''}>${esc(EQ[e] || e)} (${eqCount[e]})</option>`).join('')}</select></div>
     <div id="tr-res"></div>`;
   draw();
-  $('#tr-q', host).oninput = ev => { P.q = ev.target.value; draw(); };
-  host.querySelectorAll('.tr-chip').forEach(c => c.onclick = () => { P.g = c.dataset.g; host.querySelectorAll('.tr-chip').forEach(x => x.classList.toggle('on', x === c)); draw(); });
+  $('#tr-q', host).oninput = ev => { P.q = ev.target.value; P.n = 60; draw(); };
+  $('#tr-eq', host).onchange = ev => { P.e = ev.target.value; P.n = 60; draw(); };
+  host.querySelectorAll('.tr-chip').forEach(c => c.onclick = () => { P.g = c.dataset.g; P.n = 60; host.querySelectorAll('.tr-chip').forEach(x => x.classList.toggle('on', x === c)); draw(); });
   $('#tr-res', host).onclick = ev => {
     const p = ev.target.closest('.tr-pick'); if (!p) return;
     const x = cat.find(c => c.i === p.dataset.id);
-    if (onPick) onPick(x); else modal(`<h3>${esc(x.n)}</h3><img class="big" src="${gif(x.i)}" alt=""><div style="margin-top:10px;font-size:11px;color:var(--gray);letter-spacing:.1em;text-transform:uppercase">${esc(GRUPOS[x.g] || x.g)}</div>`);
+    if (onPick) onPick(x); else modal(`<h3>${esc(x.n)}</h3><img class="big" src="${gif(x.i)}" alt=""><div style="margin-top:10px;font-size:11px;color:var(--gray);letter-spacing:.1em;text-transform:uppercase">${esc(GRUPOS[x.g] || x.g)} · ${esc(EQ[x.e] || x.e)}</div>`);
   };
 }
 
@@ -659,4 +684,4 @@ async function resolveLog(id) {
   } catch (e) { LB().toast('Não foi possível salvar a resposta'); }
 }
 
-window.LBT = { student, admin };
+window.LBT = { student, admin, picker: pickerRender, gif, GRUPOS, TECNICAS };

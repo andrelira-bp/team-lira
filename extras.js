@@ -486,6 +486,68 @@ function slotsHtml() {
     <div class="ap-act"><button class="ap-b" data-ag="sp" aria-label="Pausar">${s.active === false ? '▶' : '⏸'}</button><button class="ap-b x" data-ag="sd" aria-label="Excluir">×</button></div></div>`).join('');
 }
 
+// ----------------------------------------------------------------- central de notificações do professor
+const ADN = { data: null, at: 0, busy: false };
+const ADN_SEEN = 'lb_admin_seen';
+const tsOf = v => !v ? 0 : (typeof v === 'number' ? v : (v.seconds ? v.seconds * 1000 : (typeof v.toMillis === 'function' ? v.toMillis() : 0)));
+async function buildAdminNotifs() {
+  const now = Date.now(), since = now - 14 * 86400000, t = today();
+  const safe = p => p.catch(() => []);
+  const [users, logs, fbs, upds, assess, appts] = await Promise.all([
+    safe(LB().list('users')), safe(LB().list('workoutLogs')), safe(LB().list('weeklyFeedback')),
+    safe(LB().list('monthlyUpdates')), safe(LB().list('assessments')), safe(LB().list('appointments'))
+  ]);
+  const fn = n => first(n) || 'Aluno';
+  const pend = [], news = [], attn = [];
+  users.filter(u => u.status === 'pending').forEach(u => pend.push({ key: 'pend-' + u.uid, ts: tsOf(u.createdAt) || now, icon: 'user', title: 'Novo aluno aguardando aprovação', text: u.name || '', act: 'student:' + u.uid }));
+  logs.filter(l => !l.resolved && l.finishedAt > since).forEach(l => news.push({ key: 'log-' + l.id, ts: l.finishedAt, icon: 'dumbbell', title: fn(l.name) + ' finalizou o treino', text: (l.wname || 'Treino') + (l.rname ? ' (' + l.rname + ')' : ''), act: 'tab:treinos' }));
+  fbs.filter(f => !f.resolved && !f.reply && f.createdAt > since).forEach(f => news.push({ key: 'fbs-' + f.id, ts: f.createdAt, icon: 'check', title: fn(f.name) + ' enviou o feedback semanal', text: 'Toque para ver e responder.', act: 'tab:acomp' }));
+  upds.filter(u => u.src === 'app' && (u.createdAt || 0) > since).forEach(u => { const d = u.d || {}; news.push({ key: 'upd-' + u.id, ts: u.createdAt, icon: 'pulse', title: fn(u.name) + ' enviou a atualização do físico', text: [d.adesao != null ? 'adesão ' + d.adesao + '/10' : '', d.peso ? 'peso ' + d.peso : '', u.fotos ? u.fotos + ' foto' + (u.fotos > 1 ? 's' : '') : ''].filter(Boolean).join(' · '), act: 'fisico:' + u.uid }); });
+  assess.filter(a => a.source === 'aluno' && !a.viaForm && (a.createdAt || 0) > since).forEach(a => news.push({ key: 'as-' + a.id, ts: a.createdAt, icon: 'pulse', title: fn(a.name) + ' registrou uma avaliação', text: a.peso != null ? 'peso ' + a.peso + ' kg' : 'medidas novas', act: 'fisico:' + a.uid }));
+  news.sort((a, b) => b.ts - a.ts);
+  users.filter(u => !['pending', 'blocked', 'deleted'].includes(u.status)).forEach(u => {
+    [['planEnd', 'Plano'], ['treinoTrocaEm', 'Trocar treino'], ['fisicoEm', 'Atualização do físico']].forEach(([k, n]) => {
+      if (!u[k]) return; const d = daysLeft(u[k]); if (d > 3) return;
+      attn.push({ key: 'v-' + k + u.uid, d, icon: 'clock', title: fn(u.name) + ' · ' + n, text: d < 0 ? 'venceu há ' + (-d) + (d === -1 ? ' dia' : ' dias') + ' (' + fmtBR(u[k]) + ')' : d === 0 ? 'é hoje (' + fmtBR(u[k]) + ')' : 'em ' + d + (d === 1 ? ' dia' : ' dias') + ' (' + fmtBR(u[k]) + ')', act: 'student:' + u.uid });
+    });
+  });
+  attn.sort((a, b) => a.d - b.d);
+  const hoje = appts.filter(a => a.date === t && a.status !== 'cancelado' && a.status !== 'concluido').length;
+  if (hoje) attn.unshift({ key: 'ag-' + t, d: 0, icon: 'calendar', title: 'Compromissos de hoje', text: hoje + (hoje === 1 ? ' compromisso' : ' compromissos'), act: 'tab:agenda' });
+  ADN.data = { pend, news, attn, users }; ADN.at = now;
+  return ADN.data;
+}
+const adnUnread = d => d.pend.length + d.news.filter(n => n.ts > (+localStorage.getItem(ADN_SEEN) || 0)).length;
+function paintAdminBell() {
+  const dot = $('#admin-bell-dot'); if (!dot || !ADN.data) return;
+  const n = adnUnread(ADN.data); dot.style.display = n ? 'grid' : 'none'; dot.textContent = n > 9 ? '9+' : n;
+}
+async function adminBell(force) {
+  if (ADN.busy || (!force && Date.now() - ADN.at < 90000)) return;
+  ADN.busy = true; try { await buildAdminNotifs(); paintAdminBell(); } catch (e) {} ADN.busy = false;
+}
+async function adminNotifs() {
+  const o = sheet('Central', 'Minhas <em>notificações</em>', '<div class="tr-empty">Carregando...</div>');
+  let d; try { d = await buildAdminNotifs(); } catch (e) { $('.tr-empty', o).textContent = 'Não foi possível carregar agora.'; return; }
+  const seen = +localStorage.getItem(ADN_SEEN) || 0;
+  const card = (n, isNew) => `<div class="nt-card ${isNew ? 'new' : ''}" data-ad="${esc(n.act)}"><div class="nt-ic">${ic(n.icon)}</div><div class="nt-b"><b>${esc(n.title)}</b><span>${esc(n.text)}${n.ts ? ' · ' + esc(ago(n.ts)) : ''}</span></div></div>`;
+  let h = '';
+  if (d.pend.length) h += `<div class="tr-section-title">Pendências</div>` + d.pend.map(n => card(n, true)).join('');
+  h += `<div class="tr-section-title">Novidades dos alunos</div>` + (d.news.length ? d.news.slice(0, 40).map(n => card(n, n.ts > seen)).join('') : '<div style="color:var(--gray);font-size:13px;margin-bottom:12px">Nada novo nos últimos 14 dias. 🎉</div>');
+  if (d.attn.length) h += `<div class="tr-section-title">Atenção</div>` + d.attn.map(n => card(n, false)).join('');
+  const inner = $('.lbs-in', o); const ph = $('.tr-empty', o); if (ph) ph.remove();
+  inner.insertAdjacentHTML('beforeend', h);
+  inner.addEventListener('click', ev => {
+    const c = ev.target.closest('[data-ad]'); if (!c) return;
+    const [k, v] = c.dataset.ad.split(':'); closeSheet();
+    if (k === 'student' && window.openStudentModal) window.openStudentModal(v);
+    else if (k === 'tab' && window.showAdminTab) window.showAdminTab(v);
+    else if (k === 'fisico') { const u = (d.users || []).find(x => x.uid === v); if (u && window.LBF) window.LBF.ficha(u); }
+  });
+  localStorage.setItem(ADN_SEEN, String(Date.now())); paintAdminBell();
+}
+const ago = ts => { const m = Math.round((Date.now() - ts) / 60000); if (m < 1) return 'agora'; if (m < 60) return 'há ' + m + ' min'; const h = Math.round(m / 60); if (h < 24) return 'há ' + h + ' h'; const dd = Math.round(h / 24); return 'há ' + dd + (dd === 1 ? ' dia' : ' dias'); };
+
 // ----------------------------------------------------------------- acompanhamento (professor)
 async function adminAcomp() {
   const box = $('#admin-acomp-section');
@@ -598,7 +660,7 @@ async function adminNutri() {
 
 // ----------------------------------------------------------------- exportação
 window.LBX = {
-  home, openNotifs, waOpen, adminToday, open: openStudent,
+  home, openNotifs, waOpen, adminToday, open: openStudent, adminNotifs, adminBell,
   admin: tab => { if (tab === 'agenda') adminAgenda(); else if (tab === 'acomp') adminAcomp(); else if (tab === 'nutri') adminNutri(); }
 };
 window.lbOpenNotifs = openNotifs;

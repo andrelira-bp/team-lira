@@ -83,6 +83,7 @@ const AN = [
     ['pesa', 'Tem o hábito de pesar o que come? Tem balança de cozinha?', 'area', 1], ['medic', 'Usa algum medicamento contínuo? Qual e que dose?', 'area', 1],
     ['cirurgia', 'Já passou por algum procedimento cirúrgico? Conte', 'area', 1], ['desejo', 'Algum alimento, mesmo não "saudável", que gostaria muito na dieta?', 'area', 1],
     ['objdet', 'Detalhe o seu objetivo: algum número em mente, físico que te inspira, ganho de massa ou perda de gordura?', 'area', 1]] },
+  { id: 'fotos', t: 'Fotos iniciais', d: 'Opcional, mas ajuda muito o professor. Fotos de frente, lado e costas, com boa iluminação. Elas ficam na sua Evolução, juntas com as fotos das atualizações do físico.', f: [['fotos', '', 'photos']] },
   { id: 'regras', t: 'Regras da consultoria', d: 'Para termos a melhor relação entre personal e aluno.', f: [
     ['regras', '', 'rules'], ['ciente', 'Estou ciente das regras da consultoria', 'check', 1]] }
 ];
@@ -110,8 +111,29 @@ async function adoptFor(u) {
   } catch (e) {}
 }
 
+const ORIGEM = { anamnese: 'Anamnese', atualizacao: 'Atualização do físico', avulsa: 'Foto avulsa' };
+function pickersHtml() {
+  return `<div class="tr-row uf-fotos">${[['frente', 'Frente'], ['lado', 'Lado'], ['costas', 'Costas']].map(([k, n]) => `<label class="tr-btn fi-up uf-ph" data-p="${k}">${ic('camera')} <span>${n}</span><input type="file" accept="image/*" hidden data-pose="${k}"></label>`).join('')}</div>`;
+}
+function bindPickers(root, files) {
+  const nome = { frente: 'Frente', lado: 'Lado', costas: 'Costas' };
+  $$('input[data-pose]', root).forEach(inp => {
+    if (files[inp.dataset.pose]) { const l = inp.closest('.uf-ph'); l.classList.add('solid'); $('span', l).textContent = nome[inp.dataset.pose] + ' ✓'; }
+    inp.onchange = () => { const f = inp.files[0]; if (!f) return; files[inp.dataset.pose] = f; const l = inp.closest('.uf-ph'); l.classList.add('solid'); $('span', l).textContent = nome[inp.dataset.pose] + ' ✓'; };
+  });
+}
+async function sendPhotos(files, me, origem) {
+  const date = today(), now = Date.now(); let n = 0;
+  for (const [pose, f] of Object.entries(files)) {
+    const d = await compress(f);
+    await LB().set('progressPhotos', rid(), { uid: me.uid, name: me.name || '', date, pose, d, by: 'aluno', origem, viaForm: true, createdAt: now });
+    n++;
+  }
+  return n;
+}
 function fieldHtml(f, v) {
   const [k, label, type, req, opts] = f; const val = v == null ? '' : v;
+  if (type === 'photos') return `<div class="tr-field"><p style="font-size:11px;color:var(--gray);margin:0 0 8px">Celular na altura do tronco, boa iluminação, corpo todo à vista. As fotos ficam visíveis só para você e o professor.</p>${pickersHtml()}</div>`;
   const L = `<label>${esc(label)}${req ? ' *' : ''}</label>`;
   if (type === 'rules') return `<div class="tr-box">${RULES.map((r, i) => `<p style="font-size:13px;color:#cfc6b2;margin-bottom:10px"><b style="color:var(--gold)">${i + 1}.</b> ${esc(r)}</p>`).join('')}</div>`;
   if (type === 'check') return `<label class="fi-check"><input type="checkbox" data-k="${k}" ${val ? 'checked' : ''}> <span>${esc(label)} *</span></label>`;
@@ -141,7 +163,7 @@ async function anamneseWizard() {
   const o = sheet('Cadastro completo', 'Minha <em>anamnese</em>', '<div class="tr-empty">Carregando...</div>');
   let cur = null; try { cur = await LB().get('anamnese', me.uid); } catch (e) {}
   const data = Object.assign({ nome: me.name || '' }, (cur && cur.data) || {});
-  let step = 0;
+  let step = 0; const photoFiles = {};
   const body = $('.fi-body', o);
   const draw = () => {
     const sec = AN[step];
@@ -151,6 +173,7 @@ async function anamneseWizard() {
       <div class="tr-row" style="margin-top:14px">${step ? '<button class="tr-btn" id="an-b">Voltar</button>' : ''}<button class="tr-btn solid" id="an-n">${step === AN.length - 1 ? 'Concluir' : 'Continuar'}</button></div>
       <div id="an-e" style="color:#ff8a84;font-size:12px;margin-top:8px"></div>`;
     $$('.rt', body).forEach(g => g.addEventListener('click', e => { const b = e.target.closest('.rt-b'); if (!b) return; $$('.rt-b', g).forEach(x => x.classList.remove('on')); b.classList.add('on'); }));
+    if (sec.id === 'fotos') bindPickers(body, photoFiles);
     const b = $('#an-b', body); if (b) b.onclick = () => { readStep(body, sec, data); step--; draw(); window.scrollTo(0, 0); o.scrollTop = 0; };
     $('#an-n', body).onclick = async () => {
       readStep(body, sec, data);
@@ -158,6 +181,7 @@ async function anamneseWizard() {
       if (miss.length) { $('#an-e', body).textContent = 'Faltam campos obrigatórios (*): ' + miss.length + '. Preencha para continuar.'; return; }
       const last = step === AN.length - 1, btn = $('#an-n', body); btn.disabled = true;
       try {
+        if (sec.id === 'fotos' && Object.keys(photoFiles).length) { btn.textContent = 'Enviando fotos...'; await sendPhotos(photoFiles, me, 'anamnese'); Object.keys(photoFiles).forEach(k => delete photoFiles[k]); }
         await LB().set('anamnese', me.uid, { uid: me.uid, name: me.name || data.nome || '', data, step: last ? step : step + 1, done: last, updatedAt: Date.now(), completedAt: last ? Date.now() : ((cur && cur.completedAt) || 0) });
         if (last) { LB().toast('Anamnese concluída. Obrigado!'); if (window.LBSound) LBSound.play('win'); closeSheet(); if (window.LBX) LBX.home(); return; }
         step++; draw(); o.scrollTop = 0;
@@ -282,7 +306,7 @@ function photosHtml(list) {
   const cmp = POSES.map(([k, n]) => { const l = list.filter(p => p.pose === k); return l.length > 1 ? { n, a: l[l.length - 1], b: l[0] } : null; }).filter(Boolean);
   if (cmp.length) h += `<div class="card-title" style="margin-top:6px">Antes e depois</div>` + cmp.map(c => `<div class="tr-box"><b>${c.n}</b><div class="fi-cmp"><figure><img src="${c.a.d}" data-ph="${c.a.id}"><figcaption>${fmtBR(c.a.date)}</figcaption></figure><figure><img src="${c.b.d}" data-ph="${c.b.id}"><figcaption>${fmtBR(c.b.date)}</figcaption></figure></div></div>`).join('');
   const byDate = {}; list.forEach(p => { (byDate[p.date] = byDate[p.date] || []).push(p); });
-  h += `<div class="card-title" style="margin-top:6px">Todas as fotos</div>` + Object.keys(byDate).sort().reverse().map(d => `<div class="fi-day"><b>${fmtBR(d)}</b><div class="fi-grid">${byDate[d].map(p => `<figure><img src="${p.d}" data-ph="${p.id}" loading="lazy"><figcaption>${(POSES.find(x => x[0] === p.pose) || [0, p.pose])[1]}</figcaption></figure>`).join('')}</div></div>`).join('');
+  h += `<div class="card-title" style="margin-top:6px">Todas as fotos</div>` + Object.keys(byDate).sort().reverse().map(d => `<div class="fi-day"><b>${fmtBR(d)}</b><div class="fi-grid">${byDate[d].map(p => `<figure><img src="${p.d}" data-ph="${p.id}" loading="lazy"><figcaption>${(POSES.find(x => x[0] === p.pose) || [0, p.pose])[1]}${p.origem && ORIGEM[p.origem] ? ' · ' + ORIGEM[p.origem] : ''}</figcaption></figure>`).join('')}</div></div>`).join('');
   return h;
 }
 
@@ -361,7 +385,7 @@ async function renderTab(root, ctx, tab) {
     if (f) f.onchange = async () => {
       const file = f.files[0]; if (!file) return;
       LB().toast('Enviando foto...');
-      try { const d = await compress(file); await LB().set('progressPhotos', rid(), { uid: ctx.uid, name: ctx.name || '', date: $('#ph-d', box).value || today(), pose: $('#ph-pose', box).value, d, by: ctx.admin ? 'professor' : 'aluno', createdAt: Date.now() }); LB().toast('Foto enviada'); renderTab(root, ctx, 'fotos'); }
+      try { const d = await compress(file); await LB().set('progressPhotos', rid(), { uid: ctx.uid, name: ctx.name || '', date: $('#ph-d', box).value || today(), pose: $('#ph-pose', box).value, d, by: ctx.admin ? 'professor' : 'aluno', origem: 'avulsa', createdAt: Date.now() }); LB().toast('Foto enviada'); renderTab(root, ctx, 'fotos'); }
       catch (e) { LB().toast('Não foi possível enviar a foto'); }
     };
     $$('img[data-ph]', box).forEach(im => im.onclick = () => {
@@ -455,7 +479,7 @@ function atualizarFisico() {
       for (const [pose, f] of Object.entries(files)) {
         btn.textContent = 'Enviando fotos...';
         const dd = await compress(f);
-        await LB().set('progressPhotos', rid(), { uid, name, date, pose, d: dd, by: 'aluno', viaForm: true, createdAt: now });
+        await LB().set('progressPhotos', rid(), { uid, name, date, pose, d: dd, by: 'aluno', origem: 'atualizacao', viaForm: true, createdAt: now });
         enviadas++;
       }
       btn.textContent = 'Enviando...';
