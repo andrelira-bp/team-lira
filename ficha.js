@@ -42,56 +42,110 @@ function pop(html) {
 // =====================================================================
 //                              ANAMNESE
 // =====================================================================
-const SINT = ['Dor de cabeça', 'Insônia', 'Dor de garganta', 'Aftas', 'Acne', 'Perda de cabelo', 'Suor excessivo', 'Asma ou bronquite', 'Náuseas, vômito', 'Diarréia', 'Constipação', 'Azia', 'Dor muscular (não induzida por exercício)', 'Dor articular (não induzida por exercício)', 'Fadiga', 'Hiperatividade', 'Ansiedade', 'Depressão', 'Frequentemente doente'];
+const SINT = ['Dor de cabeça', 'Insônia', 'Dor de garganta', 'Aftas', 'Acne', 'Perda de cabelo', 'Suor excessivo', 'Asma ou bronquite', 'Náuseas, vômito', 'Diarréia', 'Constipação', 'Azia', 'Dor muscular (não induzida por exercício)', 'Dor Articular (não induzida por exercício)', 'Fadiga', 'Hiperatividade', 'Ansiedade', 'Depressão', 'Frequentemente doente'];
 const FREQ = ['Nunca', 'Raramente', 'Ocasionalmente', 'Frequentemente'];
 const DIAS = [['seg', 'segunda-feira'], ['ter', 'terça-feira'], ['qua', 'quarta-feira'], ['qui', 'quinta-feira'], ['sex', 'sexta-feira'], ['sab', 'sábado'], ['dom', 'domingo']];
 const sel = (a, v) => a.map(x => [x, x]);
 // campo: [chave, rótulo, tipo, obrigatório, opções]
+// tipos: text, tel, date, area, radio (uma escolha), checks (várias), scale (1 a 10), sint (grade), check, rules, photos
+// Textos, ordem, opções e obrigatoriedade copiados do formulário oficial "ANAMNESE ONLINE" (Google Forms).
+const POSES4 = [
+  ['frente', 'Frente', 'Foto de frente, braços colados ao corpo, sem contrair a musculatura. Certifique-se que é possível visualizar as coxas.'],
+  ['costas', 'Costas', 'Foto de costas, braços colados ao corpo, sem contrair a musculatura. Certifique-se que é possível visualizar as coxas.'],
+  ['lado', 'Lado', 'Foto de lado, braços levantados à frente do corpo formando um ângulo de 90° em relação ao tronco.'],
+  ['livre', 'Livre', 'Foto livre (não obrigatória). Para enviar vídeo, mande pelo WhatsApp.']
+];
+const FOTOS_TXT = `Para que possamos juntos alinhar metas e objetivos, iremos analisar sua composição corporal, por esta razão, algumas fotos precisam ser enviadas. Elas vão direto para o seu professor, e apenas a equipe tem acesso a elas.
+
+É importante tirar fotos do físico para que possamos analisar a composição corporal de forma subjetiva e acompanhar os resultados. Caso não se sinta à vontade de tirar as fotos, por favor, converse conosco!
+
+Vestimenta recomendada:
+- Homens: Sem camiseta, de sunga ou shorts de academia na altura da cintura (subir o shorts o suficiente para ser possível visualizar a perna)
+- Mulheres: Biquíni
+
+- Celular na altura do tronco
+- Tente encontrar uma boa iluminação
+- Fique distante o suficiente para que seja possível visualizar o corpo todo`;
 const AN = [
-  { id: 'pessoal', t: 'Dados pessoais', d: 'Usamos apenas para o seu cadastro e contrato. Se for menor de idade, preencha com os dados do responsável.', f: [
-    ['nome', 'Nome completo', 'text', 1], ['plano', 'Plano contratado', 'text', 1], ['nasc', 'Data de nascimento', 'date', 1],
-    ['tel', 'Telefone com DDD', 'tel', 1], ['cpf', 'CPF', 'text', 1], ['estado', 'Estado onde mora', 'text', 1],
-    ['end', 'Endereço completo (CEP, bairro, rua e número)', 'area', 1]] },
-  { id: 'corpo', t: 'Objetivo e saúde', d: 'Quanto mais detalhes, melhor o seu plano.', f: [
-    ['obj', 'Em poucas palavras, qual o seu objetivo?', 'text'], ['altura', 'Altura (em metros)', 'text', 1],
-    ['peso', 'Peso atual. Quando foi a última vez que se pesou? Tem balança em casa?', 'area', 1],
-    ['pesoalt', 'Teve alteração de peso nos últimos 3 meses? Explique', 'area', 1], ['ocup', 'Qual a sua ocupação (trabalho)?', 'area', 1],
-    ['renda', 'Renda per capita (por pessoa) da sua residência', 'area', 1], ['sint', 'Sintomas: com que frequência você sente cada um?', 'sint', 1],
-    ['sintx', 'Algum sintoma que queira adicionar?', 'area'], ['cozinha', 'Quem cozinha suas refeições?', 'text', 1],
-    ['mora', 'Mora com quantas pessoas? Qual o parentesco?', 'text', 1],
-    ['bristol', 'Nível das suas fezes na escala de Bristol (1 a 7)', 'select', 1, sel(['1', '2', '3', '4', '5', '6', '7'])],
-    ['armstrong', 'Cor da sua urina na escala de Armstrong (1 a 8)', 'select', 1, sel(['1', '2', '3', '4', '5', '6', '7', '8'])]] },
-  { id: 'treino', t: 'Treinamento', f: [
-    ['exerc', 'Qual exercício físico você pratica?', 'text', 1], ['tempo', 'Há quanto tempo você pratica?', 'area', 1], ['acad', 'Qual o tipo de academia que você frequenta?', 'text', 1],
-    ['horario', 'Qual horário você treina?', 'text', 1], ['freq', 'Com que frequência você treina?', 'text', 1], ['disp', 'Quanto tempo tem disponível para treinar?', 'text', 1],
-    ['foco1', 'Qual musculatura tem maior enfoque em desenvolver agora?', 'text', 1], ['foco2', 'Qual seria o seu segundo maior enfoque?', 'text', 1],
-    ['divisao', 'Qual a sua divisão de treino atual?', 'area', 1], ['exercs', 'Nessa divisão, quais exercícios e quantas séries de cada um?', 'area', 1],
-    ['limit', 'Tem alguma limitação ou desconforto articular? Qual?', 'area', 1], ['anab', 'Já fez uso de esteroides anabolizantes? Quais e em que doses?', 'area', 1],
-    ['outros', 'Pratica algum outro esporte? Com que frequência e duração?', 'text', 1], ['aparelhos', 'Aparelhos da sua academia (costas, peito, ombros, pernas) e o que sente falta', 'area']] },
-  { id: 'vida', t: 'Hábitos de vida', f: [
-    ['sono', 'De 0 a 10, quão reparador é o seu sono?', 'scale', 1], ['horas', 'Quantas horas, em média, você dorme por noite?', 'text', 1],
-    ['sonoobs', 'Alguma observação sobre o seu sono?', 'area'], ['fuma', 'Você fuma? Se sim, com que frequência?', 'area', 1], ['alcool', 'Consome bebidas alcoólicas? Com que frequência?', 'area', 1]] },
-  { id: 'rotina', t: 'Rotina', d: 'Uma das partes mais importantes. Da hora que acorda ao horário que vai dormir, com horários. Se for igual a outro dia, escreva "igual ao dia x".', f:
-    DIAS.map(([k, n]) => ['rot_' + k, 'Rotina na ' + n, 'area', 1]) },
-  { id: 'alim', t: 'Hábitos alimentares', d: 'Seja o mais específico possível: horário, o que come e onde.', f: [
-    ['supl', 'Toma algum suplemento? Qual, como (horários e doses)?', 'area', 1], ['alergia', 'Possui alguma alergia alimentar? Qual?', 'text', 1],
-    ['intol', 'Possui alguma intolerância alimentar? Qual?', 'area', 1], ['nogosta', 'Qual alimento você não gosta? (não entra no plano)', 'area', 1],
-    ['ansied', 'Você come movido pela ansiedade com frequência? Explique', 'area', 1], ['cafe', 'Café da manhã: horário, o que come e onde', 'area', 1],
-    ['lanche1', 'Lanche do meio da manhã: horário, o que come e onde', 'area', 1], ['almoco', 'Almoço: horário, o que come e onde', 'area', 1],
-    ['lanche2', 'Refeição do meio da tarde: horário, o que come e onde', 'area', 1], ['fimtarde', 'No final da tarde ou começo da noite você...', 'area', 1],
-    ['jantar', 'Jantar: horário, o que come e onde', 'area', 1], ['ceia', 'Ceia: horário, o que come e onde', 'area', 1],
-    ['pesa', 'Tem o hábito de pesar o que come? Tem balança de cozinha?', 'area', 1], ['medic', 'Usa algum medicamento contínuo? Qual e que dose?', 'area', 1],
-    ['cirurgia', 'Já passou por algum procedimento cirúrgico? Conte', 'area', 1], ['desejo', 'Algum alimento, mesmo não "saudável", que gostaria muito na dieta?', 'area', 1],
-    ['objdet', 'Detalhe o seu objetivo: algum número em mente, físico que te inspira, ganho de massa ou perda de gordura?', 'area', 1]] },
-  { id: 'fotos', t: 'Fotos iniciais', d: 'Opcional, mas ajuda muito o professor. Fotos de frente, lado e costas, com boa iluminação. Elas ficam na sua Evolução, juntas com as fotos das atualizações do físico.', f: [['fotos', '', 'photos']] },
-  { id: 'regras', t: 'Regras da consultoria', d: 'Para termos a melhor relação entre personal e aluno.', f: [
-    ['regras', '', 'rules'], ['ciente', 'Estou ciente das regras da consultoria', 'check', 1]] }
+  { id: 'pessoal', t: 'Coleta de dados pessoais', intro: 'Por meio deste formulário irei tentar extrair o máximo de informação possível para a montagem de seu plano alimentar. Por favor, não poupe informações: quanto mais específica sua dieta for, maiores as chances de sucesso! Caso necessário, pode ser que eu precise entrar em contato com você pelo WhatsApp para mais algumas informações.\n\nPode demorar um tempo considerável a ser respondido, então reserve um momento no seu dia em que não será interrompido.\n\nPor sorte, não é necessário repetir este processo com frequência. Iremos apenas atualizar algumas informações ao longo do tempo de acompanhamento.',
+    d: 'Apenas para fins fiscais, preciso de algumas informações pessoais. Caso você seja menor de idade, por favor colocar informações do seu responsável.', f: [
+    ['nome', 'Qual o seu nome completo?', 'text', 1],
+    ['plano', 'Qual foi o plano contratado por você?', 'radio', 1, ['Dieta', 'Treino', 'Dieta + Treino']],
+    ['nasc', 'Qual sua data de nascimento?', 'date', 1],
+    ['tel', 'Qual o seu número de telefone COM DDD?', 'tel', 1],
+    ['email', 'Qual o seu melhor e-mail?', 'text', 1],
+    ['cpf', 'Qual o seu CPF?', 'text', 1],
+    ['estado', 'Em qual estado você mora?', 'text', 1],
+    ['end', 'Qual o seu endereço COMPLETO? (CEP, bairro, rua e número - TODOS OBRIGATORIAMENTE PARA FINS LEGAIS)', 'area', 1]] },
+  { id: 'fotos', t: 'Envio de fotos', d: FOTOS_TXT, f: [['fotos', '', 'photos']] },
+  { id: 'corpo', t: 'Coleta de dados pessoais 2', f: [
+    ['obj', 'Em poucas palavras, qual o seu objetivo?', 'text'],
+    ['altura', 'Qual a sua altura (em metros)?', 'text', 1],
+    ['peso', 'Qual o seu peso atual? e quando foi a última vez que se pesou? Você tem balança em casa?', 'area', 1],
+    ['pesoalt', 'Você teve alguma alteração de peso recente (últimos 3 meses)? Explique', 'area', 1],
+    ['ocup', 'Qual a sua ocupação (trabalho)?', 'area', 1],
+    ['renda', 'Qual a renda PER CAPITA (POR PESSOA) da sua residência? (Condições socioeconômicas são um fator importante a ser considerado na montagem de um protocolo visando a viabilidade/adesão a ele)', 'radio', 1, ['Menos que um salário mínimo (R$1.518,00)', 'Dois salários mínimos (R$3.036,00)', 'Três salários mínimos (R$4.554,00)', 'Mais do que três salários mínimos']],
+    ['sint', 'Lista de patologias/sintomas', 'sint', 1],
+    ['sintx', 'Algum sintoma que queira adicionar', 'area', 1],
+    ['cozinha', 'Quem cozinha suas refeições?', 'text', 1],
+    ['mora', 'Você mora com quantas pessoas? Qual o parentesco de vocês (mora com pai, mãe, irmão, esposo/esposa)?', 'text', 1],
+    ['bristol', 'Em que nível estão suas fezes na escala de Bristol?', 'radio', 1, ['Tipo 1', 'Tipo 2', 'Tipo 3', 'Tipo 4', 'Tipo 5', 'Tipo 6', 'Tipo 7']],
+    ['armstrong', 'Em que nível está a cor da sua urina na escala de Armstrong?', 'radio', 1, ['Opções 1-3', 'Opções 4-6', 'Opções 7-8']]] },
+  { id: 'treino', t: 'Coleta de dados de treinamento', f: [
+    ['exerc', 'Qual exercício físico você pratica?', 'text', 1],
+    ['tempo', 'Há quanto tempo você pratica este esporte?', 'area', 1],
+    ['acad', 'Qual o tipo de academia que você frequenta?', 'radio', 1, ['Academia de bairro', 'Academia de rede', 'Centro de treinamento (CT)']],
+    ['horario', 'Qual horário você treina?', 'area', 1],
+    ['freq', 'Com que frequência você o pratica?', 'radio', 1, ['1x na semana', '2x na semana', '3x na semana', '4x na semana', '5x na semana', '6x na semana', '7x na semana']],
+    ['disp', 'Quanto tempo você tem disponível para praticar esse exercício físico dentro da sua rotina?', 'text', 1],
+    ['foco1', 'Qual musculatura você tem maior enfoque em desenvolver atualmente?', 'text', 1],
+    ['foco2', 'Qual musculatura seria seu segundo maior enfoque em desenvolver atualmente?', 'text', 1],
+    ['divisao', 'Caso você pratique musculação, qual sua divisão de treino atual?', 'area', 1],
+    ['exercs', 'Dentro dessa divisão de treino, quais os exercícios e quantidade de séries de cada um deles?', 'area', 1],
+    ['limit', 'Você possui alguma limitação e/ou desconforto articular? Se sim, qual?', 'area', 1],
+    ['anab', 'Você fez/já fez uso de esteroides anabolizantes? Quais? Quais doses?', 'area', 1],
+    ['outros', 'Você pratica algum esporte além dos mencionados acima? Se sim, com que frequência e duração?', 'text', 1]] },
+  { id: 'maq', t: 'Maquinário da academia', d: 'Caso você não tenha optado pelo plano com treinamento incluso, não é necessário que preencha os campos abaixo. Pode pular para a próxima sessão.', f: [
+    ['maq_costas', 'Quais aparelhos de costas você possui na sua academia?', 'checks', 0, ['Pullover Machine', 'T-Bar Row', 'Remada Pronada e/ou neutra', 'Remada alta', 'Remada baixa']],
+    ['maq_peito', 'Quais aparelhos de peito você tem na sua academia?', 'checks', 0, ['Supino reto máquina', 'Supino declinado máquina', 'Supino reto deitado máquina', 'Supino inclinado máquina', 'Chest Dips']],
+    ['maq_delt', 'Quais máquinas de deltoide você tem na sua academia?', 'checks', 0, ['Desenvolvimento máquina (bateria de pesos)', 'Desenvolvimento máquina (plate loaded)', 'Elevação lateral máquina']],
+    ['maq_inf', 'Quais máquinas de membros inferiores você tem na sua academia?', 'checks', 0, ['Pendulum Squat', 'Hack Squat', 'Leg Press Horizontal', 'Elevação Pélvica', 'Hip Press', 'Belt Squat']],
+    ['aparelhos', 'Faltou alguma máquina que você gostaria que estivesse no seu treinamento? Qual(is)?', 'area']] },
+  { id: 'vida', t: 'Hábitos de vida', d: 'Nesta seção busco saber algumas informações que indiretamente podem afetar sua saúde e diretamente intervir na montagem do seu plano alimentar.', f: [
+    ['sono', 'Em uma escala de 0-10, quão reparador é o seu sono em média?', 'scale', 1],
+    ['horas', 'Quantas horas, em média, você dorme por noite?', 'text', 1],
+    ['sonoobs', 'Alguma observação pertinente ao seu sono que queira adicionar?', 'area', 1],
+    ['fuma', 'Você fuma? Se sim, com que frequência?', 'area', 1],
+    ['alcool', 'Você consome bebidas alcoólicas? Se sim, com que frequência?', 'area', 1]] },
+  { id: 'rotina', t: 'Rotina', d: 'Esta é uma das partes mais importantes do formulário, por favor, seja o mais específico possível em suas respostas! Caso sua rotina seja EXATAMENTE igual em alguns dias da semana, pode escrever "igual ao dia x". Pode escrever em tópicos, caso fique mais fácil para você.\n\nExemplo:\n06:00 acordar, refeição 1, ir ao trabalho;\n08:00-12:00 trabalho presencial, não faço mais nenhuma refeição pela manhã;\n12:00 almoço no trabalho, levo marmitas de casa;\n14:00-16:00 trabalho;\n16:00-16:30 intervalo, como no trabalho;\n18:00 saio do trabalho;\n19:00 chego em casa e faço o pré-treino;\n20:00-21:30 jantar;\n22:00 pós-treino e lazer;\n23:30 dormir.', f:
+    [['seg', 'segunda-feira'], ['ter', 'terça-feira'], ['qua', 'quarta-feira'], ['qui', 'quinta-feira'], ['sex', 'sexta-feira'], ['sab', 'sábado'], ['dom', 'domingo']].map(([k, n]) => ['rot_' + k, 'Qual é a sua rotina ' + (k === 'sab' || k === 'dom' ? 'no ' : 'na ') + n + '? Da hora que acorda ao horário que vai dormir, seja detalhista e inclua horários', 'area', 1]) },
+  { id: 'alim', t: 'Hábitos alimentares', d: 'Nesta seção busco saber um pouco mais sobre sua alimentação.', f: [
+    ['supl', 'Você toma algum suplemento alimentar? Qual? Como (horários, doses)?', 'area', 1],
+    ['alergia', 'Você possui alguma alergia alimentar? Qual?', 'text', 1],
+    ['intol', 'Você possui alguma intolerância alimentar? Qual?', 'area', 1],
+    ['nogosta', 'Qual alimento você não gosta? (não irei colocar no plano alimentar, pense com cuidado)', 'area', 1],
+    ['ansied', 'Você come movido a ansiedade de forma frequente? Explique-me', 'area', 1],
+    ['cafe', 'Qual horário você realiza o café da manhã? O que geralmente você come? Onde você come (casa, trabalho, escola)? Seja o mais específico possível.', 'area', 1],
+    ['lanche1', 'Qual horário você realiza o lanche do meio da manhã? O que geralmente você come? Onde você come (casa, trabalho, escola)? Seja o mais específico possível', 'area', 1],
+    ['almoco', 'Qual horário você realiza o almoço? O que geralmente você come? Onde você come (casa, restaurante, trabalho, escola)? Seja o mais específico possível', 'area', 1],
+    ['lanche2', 'Qual horário você realiza a refeição do meio da tarde? O que geralmente você come? Onde você come (casa, restaurante, trabalho, escola)? Seja o mais específico possível', 'area', 1],
+    ['fimtarde', 'No final da tarde/começo da noite você:', 'radio', 1, ['Janta (como se fosse um 2° almoço)', 'Faz lanches (pão, crepioca, tapioca, bolo, suco...)']],
+    ['jantar', 'Qual horário você realiza seu jantar? O que geralmente você come? Onde você come (casa, restaurante, trabalho, escola)? Seja o mais específico possível', 'area', 1],
+    ['ceia', 'Qual horário você realiza sua ceia? O que geralmente você come? Onde você come (casa, restaurante, trabalho, escola)? Seja o mais específico possível', 'area', 1],
+    ['pesa', 'Você tem o hábito de pesar o que come? Possui uma balança de cozinha em casa?', 'area', 1],
+    ['medic', 'Você faz uso de algum medicamento de forma contínua? Qual? Qual a dose?', 'area', 1],
+    ['cirurgia', 'Você já passou por algum procedimento cirúrgico? Conte-me sobre', 'area', 1],
+    ['desejo', 'Existe algum alimento, mesmo que não seja considerado "saudável" que você gostaria muito que estivesse na sua dieta? (faremos o possível para encaixá-lo)', 'area', 1],
+    ['objdet', 'Especifique um pouco mais sobre seu objetivo: Há algum número que tenha em mente? Algum físico te inspira? Seu foco é ganho de massa? Perda de gordura?\n\nDiscorra sobre:', 'area', 1]] },
+  { id: 'regras', t: 'Regras da consultoria', d: 'Abaixo, irei listar as regras para permanência na consultoria e podermos desenvolver a melhor relação possível entre personal trainer e aluno(a).', f: [
+    ['regras', '', 'rules'], ['ciente', 'Está ciente das regras da consultoria? Sim, declaro estar ciente das regras da consultoria', 'check', 1]] }
 ];
 const RULES = [
-  'Evite mandar áudios. Quando enviar, será considerado um assunto importante, e a resposta pode demorar mais.',
-  'Quem ignorar as mensagens e não preencher os formulários de check-in não terá direito a renovação da consultoria.',
-  'Atualizações e ajustes do protocolo têm prazo de até 72h úteis. Em dias úteis, você é respondido em até 24h.',
-  'Se a atualização do físico não for preenchida em até 15 dias após o envio, não será possível atualizar o protocolo.'
+  'Evite mandar áudios. No entanto, peço que evite o máximo possível. Dessa forma, conseguirei responder com agilidade tanto a você, quanto às demais pessoas da consultoria. Caso envie um áudio, irei considerar ser um assunto importante, e que demandará bastante tempo. Logo, irei demorar um pouco mais para responder para dar a devida atenção.',
+  'Todo aquele(a) que ignorar as mensagens enviadas e não preencher os formulários de check-in não terá direito a renovação da consultoria. Por favor, entenda que o comprometimento com o nosso trabalho é um requisito para a permanência na consultoria.',
+  'As atualizações (e ajustes) do protocolo têm prazo de 72h úteis no máximo. Em dias úteis, você será respondido em no máximo 24h. No entanto, geralmente será antes que estes prazos estipulados.',
+  'Entendo que as atualizações do físico podem demorar um pouco a serem respondidas, e que você talvez queira respondê-la em outro momento, e acabe esquecendo. Peço apenas que me avise que irá demorar a respondê-la. Caso contrário, se eu não identificar o preenchimento do formulário de atualização do físico em até 15 dias após o envio, será impossível atualizar o protocolo da sua consultoria.',
+  'Peço que não leve ao pessoal as regras acima, são apenas para a nossa boa convivência daqui para frente! Seguindo-as, tenho certeza que desenvolveremos uma ótima relação entre personal trainer e aluno(a).'
 ];
 
 const emailKey = e => String(e || '').toLowerCase().replace(/[^a-z0-9]/g, '_');
@@ -112,14 +166,16 @@ async function adoptFor(u) {
 }
 
 const ORIGEM = { anamnese: 'Anamnese', atualizacao: 'Atualização do físico', avulsa: 'Foto avulsa' };
+// seletores de foto (frente, costas, lado e livre) — usados na anamnese e na atualização do físico
 function pickersHtml() {
-  return `<div class="tr-row uf-fotos">${[['frente', 'Frente'], ['lado', 'Lado'], ['costas', 'Costas']].map(([k, n]) => `<label class="tr-btn fi-up uf-ph" data-p="${k}">${ic('camera')} <span>${n}</span><input type="file" accept="image/*" hidden data-pose="${k}"></label>`).join('')}</div>`;
+  return `<div class="uf-guia"><div class="uf-guia-t">Modelo de envio de fotos 1, 2 e 3</div><img src="guia-fotos.jpg" alt="Modelo de envio de fotos: frente, costas e lado com o braço levantado" loading="lazy"></div><div class="uf-poses">${POSES4.map(([k, n, instr]) => `<div class="uf-pose"><div class="uf-instr">${esc(instr)}</div><label class="tr-btn fi-up uf-ph" data-p="${k}">${ic('camera')} <span>${n}</span><input type="file" accept="image/*" hidden data-pose="${k}"></label></div>`).join('')}</div>`;
 }
 function bindPickers(root, files) {
-  const nome = { frente: 'Frente', lado: 'Lado', costas: 'Costas' };
+  const nome = Object.fromEntries(POSES4.map(([k, n]) => [k, n]));
+  const mark = (inp) => { const l = inp.closest('.uf-ph'); l.classList.add('solid'); $('span', l).textContent = nome[inp.dataset.pose] + ' ✓'; };
   $$('input[data-pose]', root).forEach(inp => {
-    if (files[inp.dataset.pose]) { const l = inp.closest('.uf-ph'); l.classList.add('solid'); $('span', l).textContent = nome[inp.dataset.pose] + ' ✓'; }
-    inp.onchange = () => { const f = inp.files[0]; if (!f) return; files[inp.dataset.pose] = f; const l = inp.closest('.uf-ph'); l.classList.add('solid'); $('span', l).textContent = nome[inp.dataset.pose] + ' ✓'; };
+    if (files[inp.dataset.pose]) mark(inp);
+    inp.onchange = () => { const f = inp.files[0]; if (!f) return; files[inp.dataset.pose] = f; mark(inp); };
   });
 }
 async function sendPhotos(files, me, origem) {
@@ -133,13 +189,21 @@ async function sendPhotos(files, me, origem) {
 }
 function fieldHtml(f, v) {
   const [k, label, type, req, opts] = f; const val = v == null ? '' : v;
-  if (type === 'photos') return `<div class="tr-field"><p style="font-size:11px;color:var(--gray);margin:0 0 8px">Celular na altura do tronco, boa iluminação, corpo todo à vista. As fotos ficam visíveis só para você e o professor.</p>${pickersHtml()}</div>`;
-  const L = `<label>${esc(label)}${req ? ' *' : ''}</label>`;
-  if (type === 'rules') return `<div class="tr-box">${RULES.map((r, i) => `<p style="font-size:13px;color:#cfc6b2;margin-bottom:10px"><b style="color:var(--gold)">${i + 1}.</b> ${esc(r)}</p>`).join('')}</div>`;
+  const L = `<label style="white-space:pre-line">${esc(label)}${req ? ' *' : ''}</label>`;
+  if (type === 'photos') return `<div class="tr-field">${pickersHtml()}</div>`;
+  if (type === 'rules') return `<div class="tr-box">${RULES.map((r, i) => `<p style="font-size:13px;color:#cfc6b2;margin-bottom:10px">${i < RULES.length - 1 ? `<b style="color:var(--gold)">${i + 1} -</b> ` : ''}${esc(r)}</p>`).join('')}</div>`;
   if (type === 'check') return `<label class="fi-check"><input type="checkbox" data-k="${k}" ${val ? 'checked' : ''}> <span>${esc(label)} *</span></label>`;
   if (type === 'area') return `<div class="tr-field">${L}<textarea data-k="${k}">${esc(val)}</textarea></div>`;
+  if (type === 'radio') {
+    const list = (val && !opts.includes(val)) ? [...opts, val] : opts; // resposta antiga (importada) que não está na lista continua marcada
+    return `<div class="tr-field">${L}${list.map(o => `<label class="fi-check"><input type="radio" name="r_${k}" data-r="${k}" value="${esc(o)}" ${String(val) === o ? 'checked' : ''}> <span>${esc(o)}</span></label>`).join('')}</div>`;
+  }
+  if (type === 'checks') {
+    const cur = Array.isArray(val) ? val : [];
+    return `<div class="tr-field">${L}${opts.map(o => `<label class="fi-check"><input type="checkbox" data-ck="${k}" value="${esc(o)}" ${cur.includes(o) ? 'checked' : ''}> <span>${esc(o)}</span></label>`).join('')}</div>`;
+  }
   if (type === 'select') return `<div class="tr-field">${L}<select data-k="${k}"><option value="">Selecione</option>${opts.map(([a, b]) => `<option value="${a}" ${String(val) === a ? 'selected' : ''}>${b}</option>`).join('')}</select></div>`;
-  if (type === 'scale') return `<div class="tr-field">${L}<div class="rt rt10" data-sc="${k}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `<button type="button" class="rt-b ${+val === i ? 'on' : ''}" data-v="${i}">${i}</button>`).join('')}</div></div>`;
+  if (type === 'scale') return `<div class="tr-field">${L}<div class="rt rt10" data-sc="${k}" style="display:grid;grid-template-columns:repeat(5,1fr)">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => `<button type="button" class="rt-b ${+val === i ? 'on' : ''}" data-v="${i}">${i}</button>`).join('')}</div></div>`;
   if (type === 'sint') {
     const o = (val && typeof val === 'object') ? val : {};
     return `<div class="tr-field">${L}${SINT.map((s, i) => `<div class="fi-sint"><span>${esc(s)}</span><select data-sint="${i}"><option value="">—</option>${FREQ.map(x => `<option ${o[s] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`).join('')}</div>`;
@@ -149,26 +213,28 @@ function fieldHtml(f, v) {
 function readStep(root, sec, data) {
   sec.f.forEach(f => {
     const [k, , type] = f;
-    if (type === 'rules') return;
+    if (type === 'rules' || type === 'photos') return;
     if (type === 'check') { const e = $(`[data-k="${k}"]`, root); data[k] = !!(e && e.checked); }
+    else if (type === 'radio') { const e = $(`[data-r="${k}"]:checked`, root); data[k] = e ? e.value : ''; }
+    else if (type === 'checks') { data[k] = $$(`[data-ck="${k}"]:checked`, root).map(e => e.value); }
     else if (type === 'scale') { const on = $(`[data-sc="${k}"] .rt-b.on`, root); data[k] = on ? +on.dataset.v : ''; }
     else if (type === 'sint') { const o = {}; $$('[data-sint]', root).forEach(s => { if (s.value) o[SINT[+s.dataset.sint]] = s.value; }); data[k] = o; }
     else { const e = $(`[data-k="${k}"]`, root); data[k] = e ? e.value.trim() : ''; }
   });
 }
-const filled = (f, d) => { const v = d[f[0]]; return f[2] === 'sint' ? v && Object.keys(v).length >= SINT.length : f[2] === 'check' ? !!v : v !== undefined && v !== null && String(v).trim() !== ''; };
+const filled = (f, d) => { const v = d[f[0]]; return f[2] === 'photos' || f[2] === 'rules' ? true : f[2] === 'sint' ? v && Object.keys(v).length >= SINT.length : f[2] === 'checks' ? Array.isArray(v) && v.length > 0 : f[2] === 'check' ? !!v : v !== undefined && v !== null && String(v).trim() !== ''; };
 
 async function anamneseWizard() {
   const me = LB().me();
   const o = sheet('Cadastro completo', 'Minha <em>anamnese</em>', '<div class="tr-empty">Carregando...</div>');
   let cur = null; try { cur = await LB().get('anamnese', me.uid); } catch (e) {}
-  const data = Object.assign({ nome: me.name || '' }, (cur && cur.data) || {});
+  const data = Object.assign({ nome: me.name || '', email: me.email || '' }, (cur && cur.data) || {});
   let step = 0; const photoFiles = {};
   const body = $('.fi-body', o);
   const draw = () => {
     const sec = AN[step];
     body.innerHTML = `<div class="fi-prog"><i style="width:${Math.round((step + 1) / AN.length * 100)}%"></i></div>
-      <p class="lux-sub">Etapa ${step + 1} de ${AN.length} · <b style="color:var(--gold-lt)">${sec.t}</b></p>${sec.d ? `<p style="font-size:12px;color:var(--gray);margin:-8px 0 16px">${esc(sec.d)}</p>` : ''}
+      <p class="lux-sub">Etapa ${step + 1} de ${AN.length} · <b style="color:var(--gold-lt)">${sec.t}</b></p>${sec.intro && step === 0 ? `<p style="font-size:12px;color:#cfc6b2;margin:-4px 0 14px;white-space:pre-line">${esc(sec.intro)}</p>` : ''}${sec.d ? `<p style="font-size:12px;color:var(--gray);margin:-8px 0 16px;white-space:pre-line">${esc(sec.d)}</p>` : ''}
       <div id="an-f">${sec.f.map(f => fieldHtml(f, data[f[0]])).join('')}</div>
       <div class="tr-row" style="margin-top:14px">${step ? '<button class="tr-btn" id="an-b">Voltar</button>' : ''}<button class="tr-btn solid" id="an-n">${step === AN.length - 1 ? 'Concluir' : 'Continuar'}</button></div>
       <div id="an-e" style="color:#ff8a84;font-size:12px;margin-top:8px"></div>`;
@@ -207,11 +273,11 @@ function anamneseView(a) {
   const d = a.data || {};
   let h = `<div class="tr-status" style="margin-bottom:12px">${a.done ? 'Concluída' : 'Em andamento (etapa ' + ((a.step || 0) + 1) + ' de ' + AN.length + ')'} · atualizada em ${fmtBR(new Date(a.updatedAt - 3 * 3600000).toISOString().slice(0, 10))}</div>`;
   AN.forEach(sec => {
-    const rows = sec.f.filter(f => f[2] !== 'rules' && f[2] !== 'check' && d[f[0]] !== undefined && d[f[0]] !== '' && !(f[2] === 'sint' && !Object.keys(d[f[0]] || {}).length));
+    const rows = sec.f.filter(f => f[2] !== 'rules' && f[2] !== 'check' && f[2] !== 'photos' && d[f[0]] !== undefined && d[f[0]] !== '' && !(f[2] === 'sint' && !Object.keys(d[f[0]] || {}).length) && !(Array.isArray(d[f[0]]) && !d[f[0]].length));
     if (!rows.length) return;
     h += `<div class="tr-section-title">${sec.t}</div>` + rows.map(f => {
       const v = d[f[0]];
-      const txt = f[2] === 'sint' ? Object.entries(v).map(([k, x]) => `${k}: ${x}`).join('\n') : f[2] === 'date' ? fmtBR(v) : String(v);
+      const txt = f[2] === 'sint' ? Object.entries(v).map(([k, x]) => `${k}: ${x}`).join('\n') : f[2] === 'date' ? fmtBR(v) : Array.isArray(v) ? v.join(', ') : String(v);
       return `<div class="fi-row"><small>${esc(f[1])}</small><div>${esc(txt)}</div></div>`;
     }).join('');
   });
@@ -356,7 +422,7 @@ function goalForm(ctx, assess, items, done) {
 // =====================================================================
 //                    PAINÉIS (aluno e professor)
 // =====================================================================
-const UPD = [['adesao', 'Adesão ao protocolo (0 a 10)'], ['just', 'Justificativa'], ['altura', 'Altura'], ['peso', 'Peso em jejum'], ['fome', 'Fome'], ['cardio', 'Meta de cardio'], ['livres', 'Refeições livres'], ['percep', 'Percepção das mudanças do físico'], ['recup', 'Recuperação entre treinos'], ['volume', 'Margem para mais volume de treino'], ['tempo', 'Tempo para as séries extras'], ['carga', 'Dificuldade para progredir carga'], ['extra', 'Mais alguma coisa']];
+const UPD = [['adesao', 'Nota de adesão ao protocolo (1 a 10)'], ['just', 'Gostaria de justificar sua resposta dada acima?'], ['altura', 'Qual sua altura?'], ['peso', 'Você saberia me relatar seu peso em jejum?'], ['fome', 'Como está a sua fome?'], ['cardio', 'Em relação a meta de cardio, está conseguindo fazê-la? A quantidade estipulada está dentro da sua rotina?'], ['livres', 'Como foram as suas refeições livres (frequência e escolhas alimentares)?'], ['percep', 'Como foi sua auto percepção das mudanças do seu físico esse mês?'], ['recup', 'Como está a sua recuperação entre uma sessão de treino e outra? Sentindo-se 100% recuperado(a)?'], ['volume', 'Sente que há margem para progressão de volume de treino (mais séries) em alguma musculatura? Se sim, qual(is)?'], ['tempo', 'Caso tenha respondido sim para a pergunta acima, você possui tempo para fazer essas séries a mais?'], ['carga', 'Alguma dificuldade em progredir carga em algum exercício específico?'], ['extra', 'Gostaria de acrescentar algo?']];
 function updCard(u) {
   const d = u.d || {};
   return `<div class="tr-box"><div class="fbk-h"><b>${fmtBR(u.date)}</b>${d.adesao ? `<span class="fbk-ok">adesão ${esc(d.adesao)}/10</span>` : ''}</div>
@@ -430,62 +496,73 @@ async function notifs(me) {
 }
 
 // =====================================================================
-//        ATUALIZAÇÃO DO FÍSICO: formulário + fotos, tudo em uma tela
+//   ATUALIZAÇÃO DO FÍSICO — copia do formulário oficial "ATUALIZAÇÃO DO FÍSICO" (Google Forms)
+//   Mesmas perguntas, mesma ordem e mesma obrigatoriedade. Fotos na mesma tela.
 // =====================================================================
+const UPD_INTRO = `Para que possamos juntos alinhar novas metas e objetivos, irei analisar sua composição corporal, por esta razão, algumas fotos precisam ser enviadas. Elas vão direto para o seu professor, e só ele tem acesso a elas.
+
+Vestimenta recomendada:
+- Homens: Sem camiseta, de sunga ou shorts de academia na altura da cintura (subir o shorts o suficiente para ser possível visualizar a perna)
+- Mulheres: Biquíni
+
+- Celular na altura do tronco
+- Tente encontrar uma boa iluminação
+- Fique distante o suficiente para que seja possível visualizar o corpo todo`;
+const UPD_MENSAL = `- Nesta seção, busco entender como foi o mês que se passou e como as variáveis do protocolo podem ser ajustadas;
+- Utilizarei essas informações para atualizar seu protocolo (caso ainda esteja dentro do período contratado), então por favor, seja o mais detalhista possível;
+- Caso observe necessário, irei enviar algum detalhe do físico que verifiquei ser válido compartilhar. Se quiser, pode me pedir o feedback do que achei dos resultados desse período de tempo também!
+- As atualizações do protocolo podem levar até 72h úteis no máximo.`;
+// [chave, pergunta, tipo, obrigatória]
 const UPD_Q = [
-  ['just', 'Justificativa da nota de adesão', 'Se não foi 10, o que atrapalhou?'],
-  ['altura', 'Altura (cm)', ''],
-  ['fome', 'Como está a sua fome?', ''],
-  ['cardio', 'Conseguiu cumprir a meta de cardio?', ''],
-  ['livres', 'Quantas refeições livres você teve?', ''],
-  ['percep', 'O que você percebeu de mudança no físico?', ''],
-  ['recup', 'Como está a recuperação entre os treinos?', ''],
-  ['volume', 'Sente que tem margem para mais volume de treino?', ''],
-  ['tempo', 'Tem tempo para fazer séries extras?', ''],
-  ['carga', 'Está com dificuldade para progredir carga?', ''],
-  ['extra', 'Mais alguma coisa que queira contar?', '']
+  ['just', 'Gostaria de justificar sua resposta dada acima?', 'area', 0],
+  ['altura', 'Qual sua altura?', 'text', 1],
+  ['peso', 'Você saberia me relatar seu peso em jejum?', 'text', 1],
+  ['fome', 'Como está a sua fome?', 'area', 1],
+  ['cardio', 'Em relação a meta de cardio, está conseguindo fazê-la? A quantidade estipulada está dentro da sua rotina?', 'area', 1],
+  ['livres', 'Como foram as suas refeições livres (frequência e escolhas alimentares)?', 'area', 1],
+  ['percep', 'Como foi sua auto percepção das mudanças do seu físico esse mês?', 'area', 1],
+  ['recup', 'Como está a sua recuperação entre uma sessão de treino e outra? Sentindo-se 100% recuperado(a)?', 'area', 1],
+  ['volume', 'Sente que há margem para progressão de volume de treino (mais séries) em alguma musculatura? Se sim, qual(is)?', 'area', 1],
+  ['tempo', 'Caso tenha respondido sim para a pergunta acima, você possui tempo para fazer essas séries a mais?', 'text', 0],
+  ['carga', 'Alguma dificuldade em progredir carga em algum exercício específico?', 'area', 1],
+  ['extra', 'Gostaria de acrescentar algo?', 'area', 1]
 ];
 function atualizarFisico() {
   const me = LB().me(); if (!me) return;
-  const adesaoBtns = Array.from({ length: 11 }, (_, i) => `<button type="button" class="rt-b" data-v="${i}">${i}</button>`).join('');
-  const perguntas = UPD_Q.map(([k, n, ph]) => `<div class="tr-field"><label>${n}</label>${k === 'altura' ? `<input id="uf-${k}" inputmode="decimal">` : `<textarea id="uf-${k}" rows="2" placeholder="${ph}"></textarea>`}</div>`).join('');
-  const fotos = [['frente', 'Frente'], ['lado', 'Lado'], ['costas', 'Costas']].map(([k, n]) => `<label class="tr-btn fi-up uf-ph" data-p="${k}">${ic('camera')} <span>${n}</span><input type="file" accept="image/*" hidden data-pose="${k}"></label>`).join('');
-  const o = sheet('Atualização', 'Atualizar o meu <em>físico</em>',
-    `<p class="lux-sub">Preencha o formulário e envie as fotos. Leva uns 3 minutos e vai direto para o seu professor.</p>
-    <div class="tr-row"><div class="tr-field"><label>Peso em jejum (kg)</label><input id="uf-peso" inputmode="decimal" placeholder="Ex.: 78,5"></div><div class="tr-field"><label>Gordura (%) — opcional</label><input id="uf-bf" inputmode="decimal"></div></div>
-    <div class="tr-field"><label>Adesão ao protocolo (0 a 10)</label><div class="rt" id="uf-ad" style="display:grid;grid-template-columns:repeat(6,1fr)">${adesaoBtns}</div></div>
-    ${perguntas}
+  const adesaoBtns = Array.from({ length: 10 }, (_, i) => `<button type="button" class="rt-b" data-v="${i + 1}">${i + 1}</button>`).join('');
+  const perguntas = UPD_Q.map(([k, n, t, req]) => `<div class="tr-field"><label>${esc(n)}${req ? ' *' : ''}</label>${t === 'text' ? `<input id="uf-${k}" type="text">` : `<textarea id="uf-${k}" rows="2"></textarea>`}</div>`).join('');
+  const o = sheet('Atualização', 'Atualização do <em>físico</em>',
+    `<p class="lux-sub" style="white-space:pre-line">${esc(UPD_INTRO)}</p>
+    <div class="tr-field"><label>Qual é o seu nome completo? *</label><textarea id="uf-nome" rows="1">${esc(me.name || '')}</textarea></div>
     <div class="card-title" style="margin-top:14px">Fotos</div>
-    <p style="font-size:11px;color:var(--gray);margin:0 0 8px">Celular na altura do tronco, boa iluminação, corpo todo à vista. As fotos ficam visíveis só para você e o professor.</p>
-    <div class="tr-row uf-fotos">${fotos}</div>
+    ${pickersHtml()}
+    <div class="card-title" style="margin-top:22px">Atualização mensal</div>
+    <p class="lux-sub" style="white-space:pre-line;font-size:12px">${esc(UPD_MENSAL)}</p>
+    <div class="tr-field"><label>De 0-10, qual nota você daria a sua adesão no último mês ao protocolo atual (Seja honesto(a) não só comigo, para principalmente consigo) *</label><div class="rt" id="uf-ad" style="display:grid;grid-template-columns:repeat(5,1fr)">${adesaoBtns}</div></div>
+    ${perguntas}
     <button class="tr-btn solid tr-fin" id="uf-send" style="margin-top:18px">Enviar atualização</button>`);
   const inner = $('.lbs-in', o);
   let ad = null; const files = {};
   $('#uf-ad', inner).addEventListener('click', e => { const b = e.target.closest('.rt-b'); if (!b) return; $$('#uf-ad .rt-b', inner).forEach(x => x.classList.remove('on')); b.classList.add('on'); ad = +b.dataset.v; });
-  $$('input[data-pose]', inner).forEach(inp => inp.onchange = () => {
-    const f = inp.files[0]; if (!f) return; files[inp.dataset.pose] = f;
-    const l = inp.closest('.uf-ph'); l.classList.add('solid'); $('span', l).textContent = ({ frente: 'Frente', lado: 'Lado', costas: 'Costas' })[inp.dataset.pose] + ' ✓';
-  });
+  bindPickers(inner, files);
   $('#uf-send', inner).onclick = async () => {
-    const peso = num($('#uf-peso', inner).value);
-    if (peso == null || peso < 20 || peso > 300) { LB().toast('Informe o seu peso em jejum'); $('#uf-peso', inner).focus(); return; }
-    if (ad == null) { LB().toast('Escolha a sua nota de adesão (0 a 10)'); return; }
+    const nome = $('#uf-nome', inner).value.trim();
+    if (!nome) { LB().toast('Informe o seu nome completo'); $('#uf-nome', inner).focus(); return; }
+    if (ad == null) { LB().toast('Escolha a nota de adesão (1 a 10)'); return; }
+    const faltam = UPD_Q.filter(([k, , , req]) => req && !$('#uf-' + k, inner).value.trim());
+    if (faltam.length) { LB().toast('Faltam ' + faltam.length + ' pergunta' + (faltam.length > 1 ? 's' : '') + ' obrigatória' + (faltam.length > 1 ? 's' : '') + ' (*)'); $('#uf-' + faltam[0][0], inner).focus(); return; }
     const btn = $('#uf-send', inner); btn.disabled = true; btn.textContent = 'Enviando...';
-    const date = today(), now = Date.now(), uid = me.uid, name = me.name || '';
-    const d = { adesao: String(ad), peso: String(peso).replace('.', ',') + ' kg' };
-    UPD_Q.forEach(([k]) => { const v = $('#uf-' + k, inner).value.trim(); if (v) d[k] = k === 'altura' ? v + ' cm' : v; });
+    const date = today(), now = Date.now(), uid = me.uid;
+    const d = { adesao: String(ad) };
+    UPD_Q.forEach(([k]) => { const v = $('#uf-' + k, inner).value.trim(); if (v) d[k] = v; });
     try {
       let enviadas = 0;
-      for (const [pose, f] of Object.entries(files)) {
-        btn.textContent = 'Enviando fotos...';
-        const dd = await compress(f);
-        await LB().set('progressPhotos', rid(), { uid, name, date, pose, d: dd, by: 'aluno', origem: 'atualizacao', viaForm: true, createdAt: now });
-        enviadas++;
-      }
+      if (Object.keys(files).length) { btn.textContent = 'Enviando fotos...'; enviadas = await sendPhotos(files, { uid, name: nome }, 'atualizacao'); }
       btn.textContent = 'Enviando...';
-      await LB().set('assessments', rid(), { uid, name, date, peso, bf: num($('#uf-bf', inner).value), notes: '', source: 'aluno', viaForm: true, createdAt: now });
+      const num1 = parseFloat(String(d.peso || '').replace(',', '.').replace(/[^0-9.]/g, ''));
+      if (!isNaN(num1) && num1 >= 20 && num1 <= 300) await LB().set('assessments', rid(), { uid, name: nome, date, peso: num1, bf: null, notes: '', source: 'aluno', viaForm: true, createdAt: now });
       // o formulário vai por último: é ele que avisa o professor, com as fotos e as medidas já salvas
-      await LB().set('monthlyUpdates', rid(), { uid, name, email: String(me.email || '').toLowerCase(), date, d, src: 'app', fotos: enviadas, createdAt: now });
+      await LB().set('monthlyUpdates', rid(), { uid, name: nome, email: String(me.email || '').toLowerCase(), date, d, src: 'app', fotos: enviadas, createdAt: now });
       closeSheet(); LB().toast('Atualização enviada. Obrigado!'); if (window.LBSound) LBSound.play('win');
     } catch (e) {
       btn.disabled = false; btn.textContent = 'Enviar atualização'; LB().toast('Não foi possível enviar agora. Tente de novo.');

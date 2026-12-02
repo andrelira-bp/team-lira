@@ -88,6 +88,12 @@ body{background:var(--black);color:var(--white);font-family:'Segoe UI',Arial,san
 .champs-card{margin-bottom:16px;}
 .champs-sub{font-size:11px;color:var(--gray);margin:-6px 0 12px;}
 .hub-tile small{min-height:2.7em;}
+.uf-poses{display:grid;grid-template-columns:1fr;gap:12px;}
+.uf-pose{border:1px solid var(--lx-edge,#3a2f18);border-radius:14px;padding:12px;background:rgba(255,255,255,.02);}
+.uf-instr{font-size:12px;color:var(--gray);margin-bottom:8px;line-height:1.5;}
+.uf-guia{margin:0 0 14px;border:1px solid var(--lx-edge,#3a2f18);border-radius:14px;padding:12px;background:#f7f5f0;text-align:center;}
+.uf-guia-t{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7a6330;margin-bottom:8px;font-weight:600;}
+.uf-guia img{width:100%;max-width:420px;height:auto;border-radius:8px;display:block;margin:0 auto;}
 @media(max-width:430px){#screen-admin .top-bar{padding:10px 12px;gap:8px;}#screen-admin .top-bar img{height:26px;}#screen-admin .top-bar-title{letter-spacing:1px;font-size:13px;}}
 .top-bar{background:var(--dark);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #222;position:sticky;top:0;z-index:100;}
 .top-bar img{height:28px;width:auto;}
@@ -4657,7 +4663,7 @@ window.saveCustomPhrase = saveCustomPhrase;
 
 </script>
 <script type="module" src="treinos.js?v=8"></script>
-<script type="module" src="ficha.js?v=8"></script>
+<script type="module" src="ficha.js?v=10"></script>
 <script type="module" src="painelaluno.js?v=2"></script>
 <script type="module" src="extras.js?v=15"></script>
 </body>
