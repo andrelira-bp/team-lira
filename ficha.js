@@ -405,4 +405,68 @@ async function notifs(me) {
   return out;
 }
 
-window.LBF = { anamnese: anamneseEntry, evolucao, ficha, anamStatus, notifs, adopt: adoptFor };
+// =====================================================================
+//        ATUALIZAÇÃO DO FÍSICO: formulário + fotos, tudo em uma tela
+// =====================================================================
+const UPD_Q = [
+  ['just', 'Justificativa da nota de adesão', 'Se não foi 10, o que atrapalhou?'],
+  ['altura', 'Altura (cm)', ''],
+  ['fome', 'Como está a sua fome?', ''],
+  ['cardio', 'Conseguiu cumprir a meta de cardio?', ''],
+  ['livres', 'Quantas refeições livres você teve?', ''],
+  ['percep', 'O que você percebeu de mudança no físico?', ''],
+  ['recup', 'Como está a recuperação entre os treinos?', ''],
+  ['volume', 'Sente que tem margem para mais volume de treino?', ''],
+  ['tempo', 'Tem tempo para fazer séries extras?', ''],
+  ['carga', 'Está com dificuldade para progredir carga?', ''],
+  ['extra', 'Mais alguma coisa que queira contar?', '']
+];
+function atualizarFisico() {
+  const me = LB().me(); if (!me) return;
+  const adesaoBtns = Array.from({ length: 11 }, (_, i) => `<button type="button" class="rt-b" data-v="${i}">${i}</button>`).join('');
+  const perguntas = UPD_Q.map(([k, n, ph]) => `<div class="tr-field"><label>${n}</label>${k === 'altura' ? `<input id="uf-${k}" inputmode="decimal">` : `<textarea id="uf-${k}" rows="2" placeholder="${ph}"></textarea>`}</div>`).join('');
+  const fotos = [['frente', 'Frente'], ['lado', 'Lado'], ['costas', 'Costas']].map(([k, n]) => `<label class="tr-btn fi-up uf-ph" data-p="${k}">${ic('camera')} <span>${n}</span><input type="file" accept="image/*" hidden data-pose="${k}"></label>`).join('');
+  const o = sheet('Atualização', 'Atualizar o meu <em>físico</em>',
+    `<p class="lux-sub">Preencha o formulário e envie as fotos. Leva uns 3 minutos e vai direto para o seu professor.</p>
+    <div class="tr-row"><div class="tr-field"><label>Peso em jejum (kg)</label><input id="uf-peso" inputmode="decimal" placeholder="Ex.: 78,5"></div><div class="tr-field"><label>Gordura (%) — opcional</label><input id="uf-bf" inputmode="decimal"></div></div>
+    <div class="tr-field"><label>Adesão ao protocolo (0 a 10)</label><div class="rt" id="uf-ad" style="display:grid;grid-template-columns:repeat(6,1fr)">${adesaoBtns}</div></div>
+    ${perguntas}
+    <div class="card-title" style="margin-top:14px">Fotos</div>
+    <p style="font-size:11px;color:var(--gray);margin:0 0 8px">Celular na altura do tronco, boa iluminação, corpo todo à vista. As fotos ficam visíveis só para você e o professor.</p>
+    <div class="tr-row uf-fotos">${fotos}</div>
+    <button class="tr-btn solid tr-fin" id="uf-send" style="margin-top:18px">Enviar atualização</button>`);
+  const inner = $('.lbs-in', o);
+  let ad = null; const files = {};
+  $('#uf-ad', inner).addEventListener('click', e => { const b = e.target.closest('.rt-b'); if (!b) return; $$('#uf-ad .rt-b', inner).forEach(x => x.classList.remove('on')); b.classList.add('on'); ad = +b.dataset.v; });
+  $$('input[data-pose]', inner).forEach(inp => inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return; files[inp.dataset.pose] = f;
+    const l = inp.closest('.uf-ph'); l.classList.add('solid'); $('span', l).textContent = ({ frente: 'Frente', lado: 'Lado', costas: 'Costas' })[inp.dataset.pose] + ' ✓';
+  });
+  $('#uf-send', inner).onclick = async () => {
+    const peso = num($('#uf-peso', inner).value);
+    if (peso == null || peso < 20 || peso > 300) { LB().toast('Informe o seu peso em jejum'); $('#uf-peso', inner).focus(); return; }
+    if (ad == null) { LB().toast('Escolha a sua nota de adesão (0 a 10)'); return; }
+    const btn = $('#uf-send', inner); btn.disabled = true; btn.textContent = 'Enviando...';
+    const date = today(), now = Date.now(), uid = me.uid, name = me.name || '';
+    const d = { adesao: String(ad), peso: String(peso).replace('.', ',') + ' kg' };
+    UPD_Q.forEach(([k]) => { const v = $('#uf-' + k, inner).value.trim(); if (v) d[k] = k === 'altura' ? v + ' cm' : v; });
+    try {
+      let enviadas = 0;
+      for (const [pose, f] of Object.entries(files)) {
+        btn.textContent = 'Enviando fotos...';
+        const dd = await compress(f);
+        await LB().set('progressPhotos', rid(), { uid, name, date, pose, d: dd, by: 'aluno', viaForm: true, createdAt: now });
+        enviadas++;
+      }
+      btn.textContent = 'Enviando...';
+      await LB().set('assessments', rid(), { uid, name, date, peso, bf: num($('#uf-bf', inner).value), notes: '', source: 'aluno', viaForm: true, createdAt: now });
+      // o formulário vai por último: é ele que avisa o professor, com as fotos e as medidas já salvas
+      await LB().set('monthlyUpdates', rid(), { uid, name, email: String(me.email || '').toLowerCase(), date, d, src: 'app', fotos: enviadas, createdAt: now });
+      closeSheet(); LB().toast('Atualização enviada. Obrigado!'); if (window.LBSound) LBSound.play('win');
+    } catch (e) {
+      btn.disabled = false; btn.textContent = 'Enviar atualização'; LB().toast('Não foi possível enviar agora. Tente de novo.');
+    }
+  };
+}
+
+window.LBF = { anamnese: anamneseEntry, evolucao, atualizar: atualizarFisico, ficha, anamStatus, notifs, adopt: adoptFor };

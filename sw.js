@@ -1,6 +1,6 @@
 // L Body — service worker
 // Estratégia: abre na hora com o que está salvo (rápido) e atualiza em segundo plano; sem internet, usa o que está salvo.
-const CACHE_NAME = 'l-body-v60';
+const CACHE_NAME = 'l-body-v61';
 const CORE = [
   './',
   'index.html',
@@ -51,9 +51,11 @@ self.addEventListener('fetch', event => {
 // Toque na notificação (vencimento): abre o app
 self.addEventListener('notificationclick', function(e){
   e.notification.close();
+  var url = (e.notification.data && e.notification.data.url) || './';
+  var go = null; try { go = new URL(url, self.location.href).searchParams.get('go'); } catch (x) {}
   e.waitUntil(self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function(cs){
-    for (var i=0;i<cs.length;i++){ if ('focus' in cs[i]) return cs[i].focus(); }
-    return self.clients.openWindow('./');
+    for (var i=0;i<cs.length;i++){ if ('focus' in cs[i]) { if (go) cs[i].postMessage({ type: 'go', go: go }); return cs[i].focus(); } }
+    return self.clients.openWindow(url);
   }));
 });
 

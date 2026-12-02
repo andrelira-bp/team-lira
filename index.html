@@ -1679,7 +1679,7 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
 </div>
 
 <script src="translations.js?v=15"></script>
-<script src="i18n-extra.js?v=9"></script>
+<script src="i18n-extra.js?v=10"></script>
 <script>
 // ===== Sons (gerados no aparelho, sem arquivos) =====
 (function(){
@@ -4012,13 +4012,13 @@ async function renderExpiry(){
     if(currentUserData.planEnd){ const e = lbExpiryText('plano','',currentUserData.planEnd); if(e.n <= EXPIRY_WARN_DAYS) items.push(e); }
     // datas marcadas pelo professor: troca de treino e atualização do físico (avisa a partir do dia)
     if(currentUserData.treinoTrocaEm){ const n = lbDaysLeft(currentUserData.treinoTrocaEm); if(n <= 0) items.push({n, level: n < 0 ? 'late' : 'soon', title: 'Hora de trocar o treino', msg: 'A troca do seu treino estava marcada para ' + lbBR(currentUserData.treinoTrocaEm) + '. Fale com o professor.'}); }
-    if(currentUserData.fisicoEm){ const n = lbDaysLeft(currentUserData.fisicoEm); if(n <= 0) items.push({n, level: n < 0 ? 'late' : 'soon', title: 'Atualização do físico', msg: 'A atualização do seu físico estava marcada para ' + lbBR(currentUserData.fisicoEm) + '. Fale com o professor.'}); }
+    if(currentUserData.fisicoEm){ const n = lbDaysLeft(currentUserData.fisicoEm); if(n <= 0) items.push({n, level: n < 0 ? 'late' : 'soon', title: 'Atualização do físico', go: 'fisico', msg: 'A atualização do seu físico estava marcada para ' + lbBR(currentUserData.fisicoEm) + '. Toque aqui para responder o formulário e enviar as fotos.'}); }
     const ps = await getDoc(doc(db,'plans',currentUserData.uid));
     if(ps.exists()) (ps.data().routines||[]).forEach(r => { if(r.validTo){ const e = lbExpiryText('treino', r.name||'', r.validTo); if(e.n <= EXPIRY_WARN_DAYS) items.push(e); } });
   } catch(e){}
   if(!items.length) return;
   items.sort((a,b)=>a.n-b.n);
-  box.innerHTML = items.map(e => '<div class="exp-card ' + e.level + '"><div class="exp-t">' + e.title + '</div><div class="exp-m">' + escapeHtml(e.msg) + '</div></div>').join('')
+  box.innerHTML = items.map(e => '<div class="exp-card ' + e.level + '"' + (e.go ? ' style="cursor:pointer" onclick="LBX.open(\'' + e.go + '\')"' : '') + '><div class="exp-t">' + e.title + '</div><div class="exp-m">' + escapeHtml(e.msg) + '</div>' + (e.go ? '<div class="exp-m" style="margin-top:8px;font-weight:700;color:var(--gold)">Atualizar agora ›</div>' : '') + '</div>').join('')
     + ((window.Notification && Notification.permission==='default') ? '<button class="eng-btn ghost" style="width:100%;margin-bottom:14px" onclick="lbEnableNotif()">Ativar avisos no celular</button>' : '');
   if(window.LBSound && items.some(e=>e.level==='late')) { /* aviso visual apenas */ }
   lbNotify(items);
@@ -4096,6 +4096,25 @@ async function sendNotice(kind){
 window.sendNotice = sendNotice;
 window.savePlanEnd = savePlanEnd; window.renderExpiry = renderExpiry;
 
+// ===== ABRIR DIRETO: toque no push leva o aluno para a tela certa =====
+(function(){
+  try {
+    const g = new URLSearchParams(location.search).get('go');
+    if(g){ sessionStorage.setItem('lb_go', g); history.replaceState(null, '', location.pathname); }
+  } catch(e){}
+  if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => {
+    if(e.data && e.data.type === 'go'){ sessionStorage.setItem('lb_go', e.data.go); if(currentUserData && !isAdmin) lbProcessGo(); }
+  });
+})();
+function lbProcessGo(){
+  let g = null; try { g = sessionStorage.getItem('lb_go'); sessionStorage.removeItem('lb_go'); } catch(e){}
+  if(!g || !currentUserData || isAdmin) return;
+  if(g === 'treino') { showPage('treinos'); return; }
+  if(g === 'chat') { showPage('chat'); return; }
+  if(window.LBX && window.LBX.open) window.LBX.open(g);
+}
+window.lbProcessGo = lbProcessGo;
+
 function enterApp() {
   showScreen('screen-app');
   showPage('home');
@@ -4109,6 +4128,7 @@ function enterApp() {
   checkMonthlyReset();
   fixMonthlyPointsIfNeeded();
   migrateBadgeIds();
+  setTimeout(lbProcessGo, 1500); // se veio de um aviso (push), abre a tela certa
 }
 window.enterApp = enterApp;
 
@@ -4538,7 +4558,7 @@ window.saveCustomPhrase = saveCustomPhrase;
 
 </script>
 <script type="module" src="treinos.js?v=6"></script>
-<script type="module" src="ficha.js?v=5"></script>
-<script type="module" src="extras.js?v=12"></script>
+<script type="module" src="ficha.js?v=6"></script>
+<script type="module" src="extras.js?v=13"></script>
 </body>
 </html>

@@ -109,6 +109,7 @@ async function home() {
     <div class="link-card" data-lbx="agenda">${ic('calendar')}<div><b>Agenda</b><span>Seus compromissos</span></div></div>
     <div class="link-card" data-lbx="nutri">${ic('file')}<div><b>Nutrição</b><span>Protocolo em PDF</span></div></div>
     <div class="link-card" data-lbx="fbsem">${ic('check')}<div><b>Feedback</b><span>Da sua semana</span></div></div>
+    <div class="link-card" data-lbx="fisico">${ic("camera")}<div><b>Atualizar físico</b><span>Formulário e fotos</span></div></div>
     <div class="link-card" data-lbx="evo">${ic("pulse")}<div><b>Evolução</b><span>Medidas e fotos</span></div></div>
     <div class="link-card" data-lbx="anam">${ic("list")}<div><b>Anamnese</b><span>Seu cadastro</span></div></div>
   </div>`;
@@ -123,6 +124,7 @@ function openStudent(w) {
   if (w === 'fbsem') return studentWeekly();
   if (w === 'evo') return window.LBF && LBF.evolucao();
   if (w === 'anam') return window.LBF && LBF.anamnese();
+  if (w === 'fisico') return window.LBF && LBF.atualizar();
   if (w === 'notifs') return openNotifs();
 }
 
@@ -162,7 +164,7 @@ async function buildNotifs() {
   };
   try {
     if (me.treinoTrocaEm && daysLeft(me.treinoTrocaEm) <= 0) add('troca-' + me.treinoTrocaEm, 'clock', 'Hora de trocar o treino', `A troca do seu treino estava marcada para ${fmtBR(me.treinoTrocaEm)}. Fale com o professor.`);
-    if (me.fisicoEm && daysLeft(me.fisicoEm) <= 0) add('fisico-' + me.fisicoEm, 'clock', 'Atualização do físico', `A atualização do seu físico estava marcada para ${fmtBR(me.fisicoEm)}. Fale com o professor.`);
+    if (me.fisicoEm && daysLeft(me.fisicoEm) <= 0) add('fisico-' + me.fisicoEm, 'clock', 'Atualização do físico', `A atualização do seu físico estava marcada para ${fmtBR(me.fisicoEm)}. Toque aqui para responder o formulário e enviar as fotos.`, 'fisico');
     if (me.planEnd) { const n = daysLeft(me.planEnd); if (n <= 7) add('plano-' + me.planEnd, 'clock', n < 0 ? 'Plano vencido' : n === 0 ? 'Plano vence hoje' : `Plano vence em ${n} ${n === 1 ? 'dia' : 'dias'}`, `Seu plano ${n < 0 ? 'venceu' : 'vence'} em ${fmtBR(me.planEnd)}. Fale com o professor para renovar.`); }
     const plan = await P.plan;
     ((plan && plan.routines) || []).forEach(r => { if (r.validTo) { const n = daysLeft(r.validTo); if (n <= 7) add('treino-' + r.rid + r.validTo, 'clock', n < 0 ? 'Treino vencido' : n === 0 ? 'Treino vence hoje' : `Treino vence em ${n} ${n === 1 ? 'dia' : 'dias'}`, `A rotina ${r.name || ''} ${n < 0 ? 'venceu' : 'vence'} em ${fmtBR(r.validTo)}.`); } });
@@ -596,7 +598,7 @@ async function adminNutri() {
 
 // ----------------------------------------------------------------- exportação
 window.LBX = {
-  home, openNotifs, waOpen, adminToday,
+  home, openNotifs, waOpen, adminToday, open: openStudent,
   admin: tab => { if (tab === 'agenda') adminAgenda(); else if (tab === 'acomp') adminAcomp(); else if (tab === 'nutri') adminNutri(); }
 };
 window.lbOpenNotifs = openNotifs;
