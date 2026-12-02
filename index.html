@@ -65,6 +65,25 @@ body{background:var(--black);color:var(--white);font-family:'Segoe UI',Arial,san
 
 /* TOP BAR */
 #notif-bell{display:none!important;}
+.hub-sec{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:20px 2px 10px;display:flex;align-items:center;gap:10px;}
+.hub-sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--lx-edge,#3a2f18),transparent);}
+.hub-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+@media(min-width:760px){.hub-grid{grid-template-columns:repeat(3,1fr);}}
+.hub-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;min-height:112px;padding:16px;border-radius:18px;border:1px solid var(--lx-edge,#3a2f18);background:linear-gradient(155deg,rgba(201,164,92,.13),rgba(255,255,255,.02) 70%);cursor:pointer;text-align:left;color:var(--white,#fff);font-family:inherit;transition:transform .12s,border-color .2s;}
+.hub-tile:active{transform:scale(.97);}
+.hub-tile:hover{border-color:var(--gold);}
+.hub-ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:rgba(201,164,92,.16);color:var(--gold-lt,#e8ce92);}
+.hub-ic .ic{width:22px;height:22px;}
+.hub-tile b{display:block;font-family:var(--head);font-style:italic;text-transform:uppercase;font-size:19px;letter-spacing:.03em;line-height:1.05;font-weight:700;}
+.hub-tile small{display:block;font-size:11px;color:var(--gray);margin-top:3px;}
+.hub-badge{position:absolute;top:10px;right:10px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#d9534f;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;}
+#admin-secbar{display:flex;align-items:center;gap:12px;padding:10px 0 14px;position:sticky;top:60px;z-index:90;background:var(--black,#050505);}
+#admin-secbar button{display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;border:1px solid var(--lx-edge,#3a2f18);background:rgba(201,164,92,.08);color:var(--gold-lt,#e8ce92);font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;cursor:pointer;font-family:inherit;}
+#admin-secbar .sec-title{font-family:var(--head);font-style:italic;text-transform:uppercase;font-size:24px;letter-spacing:.03em;font-weight:700;}
+.champs-card{margin-bottom:16px;}
+.champs-sub{font-size:11px;color:var(--gray);margin:-6px 0 12px;}
+.hub-tile small{min-height:2.7em;}
+@media(max-width:430px){#screen-admin .top-bar{padding:10px 12px;gap:6px;}#screen-admin .top-bar-title{display:none;}#screen-admin .top-bar img{height:24px;}}
 .top-bar{background:var(--dark);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #222;position:sticky;top:0;z-index:100;}
 .top-bar img{height:28px;width:auto;}
 .top-bar img.top-seal{height:36px;}
@@ -1428,7 +1447,7 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
 <!-- ADMIN -->
 <div class="screen" id="screen-admin">
   <div class="top-bar">
-    <img src="logo-lbody.png" alt="L Body">
+    <img src="logo-lbody.png" alt="L Body" style="cursor:pointer" onclick="showAdminTab('inicio')">
     <div style="display:flex;align-items:center;gap:8px">
       <div class="top-bar-title" data-i18n="adminTitle">PAINEL</div>
       <div class="admin-badge" data-i18n="adminProf">PROF</div>
@@ -1442,7 +1461,8 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
     </div>
   </div>
   <div class="page-content">
-    <div style="padding:12px 0 8px;display:flex;justify-content:space-between;align-items:center">
+    <div id="admin-secbar" class="hidden"><button onclick="showAdminTab('inicio')"><svg class="ic"><use href="#i-chev-l"/></svg>Início</button><span class="sec-title" id="admin-sec-title"></span></div>
+    <div id="admin-greet" style="padding:12px 0 8px;display:flex;justify-content:space-between;align-items:center">
       <div style="display:flex;align-items:center;gap:14px">
       <div style="position:relative;flex-shrink:0">
         <div id="admin-prof-avatar" onclick="document.getElementById('prof-photo-input').click()" title="Trocar foto de perfil" style="width:64px;height:64px;border-radius:50%;overflow:hidden;border:2px solid var(--gold);background:var(--dark3);display:flex;align-items:center;justify-content:center;cursor:pointer"><span style="font-size:20px;font-weight:700;color:var(--gold)">L</span></div>
@@ -1459,8 +1479,8 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
         🔔<span class="notif-dot"></span>
       </div>
     </div>
-    <div class="admin-tabs">
-      <div class="admin-tab active" onclick="showAdminTab('resumo')" id="atab-resumo">Resumo</div>
+    <div class="admin-tabs" style="display:none">
+      <div class="admin-tab active" onclick="showAdminTab('inicio')" id="atab-inicio">Início</div>
       <div class="admin-tab" onclick="showAdminTab('ranking')" id="atab-ranking">Ranking</div>
       <div class="admin-tab" onclick="showAdminTab('clientes')" id="atab-clientes">Clientes</div>
       <div class="admin-tab" onclick="showAdminTab('agenda')" id="atab-agenda">Compromissos</div>
@@ -1478,12 +1498,14 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
       <div class="admin-stat"><div class="admin-stat-num" id="a-avg">—</div><div class="admin-stat-label" data-i18n="adminAvgPts">Média pontos</div></div>
       <div class="admin-stat"><div class="admin-stat-num" id="a-treinos">—</div><div class="admin-stat-label" id="a-treinos-label" data-i18n="workoutsToday">Treinos hoje</div></div>
     </div>
+    <div id="admin-hub"></div>
     <div class="card" id="admin-today"></div>
     <div class="card hidden" id="admin-rankview-card">
       <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
         <span>🏆 Ranking</span>
         <span style="cursor:pointer;color:var(--gold);font-size:12px" onclick="loadAdminData()">↻ Atualizar</span>
       </div>
+      <div id="admin-prev-champs"></div>
       <div class="seg" style="margin-bottom:14px"><button type="button" class="on" id="rv-month" onclick="setAdminRank('month')">Ranking do mês</button><button type="button" id="rv-total" onclick="setAdminRank('total')">Ranking geral</button></div>
       <div id="admin-rankview"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
@@ -2022,6 +2044,7 @@ window.uploadProfPhoto = uploadProfPhoto; window.removeProfPhoto = removeProfPho
 function startAdminSession() {
   isAdmin = true; setTimeout(lbPushPrompt, 1500); loadProfPhoto();
   showScreen('screen-admin');
+  showAdminTab('inicio');
   loadAdminData();
   setTimeout(() => { if(window.LBX) window.LBX.adminToday(); }, 800);
   if(window.adminRefreshInterval) clearInterval(window.adminRefreshInterval);
@@ -2500,11 +2523,36 @@ function getMonthName(key) {
   return months[parseInt(month) - 1] + ' ' + year;
 }
 
+function lbPrevMonthKey() { const d = new Date(); d.setDate(0); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+let __prevChamps = { key: null, data: null };
+function lbChampAvatar(u, size) {
+  return u.photoURL ? '<img src="' + u.photoURL + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%">' : String((u.name || '?').charAt(0)).toUpperCase();
+}
+// pódio com os campeões do mês que acabou de fechar (vem do Hall da Fama)
+async function lbPrevChampions(host) {
+  if(!host) return;
+  const key = lbPrevMonthKey();
+  try {
+    if(__prevChamps.key !== key) { const s = await getDoc(doc(db, 'hallOfFame', key)); __prevChamps = { key, data: s.exists() ? s.data() : null }; }
+  } catch(e) { host.innerHTML = ''; return; }
+  const w = (__prevChamps.data && __prevChamps.data.winners) || [];
+  if(!w.length) { host.innerHTML = ''; return; }
+  const order = w.length >= 2 ? [w[1], w[0], w[2]] : [w[0]];
+  const medal = ['🥇', '🥈', '🥉'];
+  host.innerHTML = '<div class="card champs-card"><div class="card-title">🏆 Campeões de ' + getMonthName(key) + '</div><div class="champs-sub">Os mais ativos do mês que passou</div><div class="ranking-podium">'
+    + order.filter(Boolean).map(u => { const r = w.indexOf(u);
+      return '<div class="podium-item p' + (r + 1) + '"><div class="podium-pts">' + (u.points || 0).toLocaleString() + '</div><div class="podium-avatar" style="overflow:hidden">' + lbChampAvatar(u) + '</div><div class="podium-name">' + escapeHtml(String(u.name || '').split(' ')[0]) + '</div><div class="podium-block">' + medal[r] + '</div></div>'; }).join('')
+    + '</div></div>';
+}
+window.lbPrevChampions = lbPrevChampions;
 async function renderMonthlyRanking() {
   const podiumEl = document.getElementById('podium-monthly');
   const listEl = document.getElementById('rank-list-monthly');
   const labelEl = document.getElementById('rank-month-label');
   if(!podiumEl || !listEl) return;
+  let pc = document.getElementById('prev-champs');
+  if(!pc) { pc = document.createElement('div'); pc.id = 'prev-champs'; podiumEl.parentNode.insertBefore(pc, podiumEl); }
+  lbPrevChampions(pc);
 
   podiumEl.innerHTML = '<div style="text-align:center;color:var(--gray);padding:20px">Carregando...</div>';
   listEl.innerHTML = '';
@@ -3531,6 +3579,7 @@ function setAdminRank(m) { adminRankMode = m; renderAdminRank(); }
 window.setAdminRank = setAdminRank;
 function renderAdminRank() {
   const box = document.getElementById('admin-rankview'); if(!box) return;
+  lbPrevChampions(document.getElementById('admin-prev-champs'));
   document.getElementById('rv-month').classList.toggle('on', adminRankMode==='month');
   document.getElementById('rv-total').classList.toggle('on', adminRankMode==='total');
   const key = adminRankMode==='month' ? 'monthlyPoints' : 'points';
@@ -3548,16 +3597,41 @@ function renderAdminRank() {
   }).join('');
 }
 window.renderAdminRank = renderAdminRank;
+const ADMIN_TITLES = {clientes:'Clientes', ranking:'Ranking', agenda:'Compromissos', treinos:'Treinos', acomp:'Acompanhamento', nutri:'Nutrição', weekly:'Relatório semanal', feed:'Feed do time', chat:'Chat do time', msgs:'Mensagens'};
+const ADMIN_TILES = [
+  ['Gestão', [['clientes','user','Clientes','Alunos, aprovações e ficha','pend'], ['ranking','trophy','Ranking','Mês, geral e campeões'], ['agenda','calendar','Compromissos','Dia, semana, mês e fixos'], ['notif','bell','Notificações','O que há de novo','notif']]],
+  ['Treino e acompanhamento', [['treinos','dumbbell','Treinos','Rotinas e feedbacks','treinos'], ['exerc','list','Exercícios','Biblioteca completa'], ['acomp','pulse','Acompanhamento','Feedback semanal e vencimentos','acomp'], ['nutri','utensils','Nutrição','Protocolos em PDF'], ['weekly','file','Relatório semanal','Quem treinou e quem sumiu']]],
+  ['Comunidade', [['feed','star','Feed do time','Publicações dos alunos'], ['chat','chat','Chat do time','Conversa do grupo'], ['msgs','send','Mensagens','Enviadas aos alunos']]]
+];
+function renderAdminHub() {
+  const box = document.getElementById('admin-hub'); if(!box) return;
+  const c = (window.LBX && LBX.adminCounts && LBX.adminCounts()) || {};
+  box.innerHTML = ADMIN_TILES.map(([g, items]) => '<div class="hub-sec">' + g + '</div><div class="hub-grid">' + items.map(([k, ic, n, sub, cnt]) => {
+    const v = cnt ? (c[cnt] || 0) : 0;
+    return '<button class="hub-tile" onclick="adminGo(\'' + k + '\')">' + (v ? '<span class="hub-badge">' + (v > 99 ? '99+' : v) + '</span>' : '') + '<span class="hub-ic"><svg class="ic"><use href="#i-' + ic + '"/></svg></span><span><b>' + n + '</b><small>' + sub + '</small></span></button>';
+  }).join('') + '</div>').join('');
+}
+window.renderAdminHub = renderAdminHub;
+function adminGo(k) {
+  if(k === 'notif') { if(window.LBX) LBX.adminNotifs(); return; }
+  if(k === 'exerc') { showAdminTab('treinos'); setTimeout(() => { const b = document.querySelector('#admin-treinos-section [data-act="tab"][data-t="exercicios"]'); if(b) b.click(); }, 400); return; }
+  showAdminTab(k);
+}
+window.adminGo = adminGo;
 function showAdminTab(tab) {
-  ['resumo','ranking','clientes','agenda','treinos','acomp','nutri','weekly','feed','chat','msgs'].forEach(t => {
+  if(tab === 'resumo') tab = 'inicio';
+  const home = tab === 'inicio';
+  ['greet','stats','hub','today'].forEach(k => { const e = document.getElementById('admin-' + k); if(e) e.classList.toggle('hidden', !home); });
+  const bar = document.getElementById('admin-secbar'); if(bar) { bar.classList.toggle('hidden', home); const tt = document.getElementById('admin-sec-title'); if(tt) tt.textContent = ADMIN_TITLES[tab] || ''; }
+  if(home) renderAdminHub();
+  try { window.scrollTo(0, 0); } catch(e){}
+  ['inicio','ranking','clientes','agenda','treinos','acomp','nutri','weekly','feed','chat','msgs'].forEach(t => {
     const el = document.getElementById('atab-'+t);
     if(el) el.classList.toggle('active', t===tab);
   });
   ['agenda','acomp','nutri'].forEach(k => { const s = document.getElementById('admin-'+k+'-section'); if(s) s.classList.toggle('hidden', tab!==k); });
-  const todayCard = document.getElementById('admin-today'); if(todayCard) todayCard.classList.toggle('hidden', tab!=='resumo');
-  const stats = document.getElementById('admin-stats'); if(stats) stats.classList.toggle('hidden', tab!=='resumo');
   if(window.LBX && ['agenda','acomp','nutri'].includes(tab)) window.LBX.admin(tab);
-  if(window.LBX && tab==='resumo') window.LBX.adminToday();
+  if(window.LBX && home) window.LBX.adminToday();
   const rankingCard = document.getElementById('admin-ranking-card');
   if(rankingCard) rankingCard.classList.toggle('hidden', tab!=='clientes');
   const rv = document.getElementById('admin-rankview-card'); if(rv) rv.classList.toggle('hidden', tab!=='ranking');
@@ -4568,6 +4642,6 @@ window.saveCustomPhrase = saveCustomPhrase;
 <script type="module" src="treinos.js?v=7"></script>
 <script type="module" src="ficha.js?v=7"></script>
 <script type="module" src="painelaluno.js?v=1"></script>
-<script type="module" src="extras.js?v=14"></script>
+<script type="module" src="extras.js?v=15"></script>
 </body>
 </html>

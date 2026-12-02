@@ -514,14 +514,17 @@ async function buildAdminNotifs() {
   attn.sort((a, b) => a.d - b.d);
   const hoje = appts.filter(a => a.date === t && a.status !== 'cancelado' && a.status !== 'concluido').length;
   if (hoje) attn.unshift({ key: 'ag-' + t, d: 0, icon: 'calendar', title: 'Compromissos de hoje', text: hoje + (hoje === 1 ? ' compromisso' : ' compromissos'), act: 'tab:agenda' });
-  ADN.data = { pend, news, attn, users }; ADN.at = now;
+  const cnt = { pend: pend.length, treinos: logs.filter(l => !l.resolved).length, acomp: fbs.filter(f => !f.resolved && !f.reply).length };
+  ADN.data = { pend, news, attn, users, cnt }; ADN.at = now;
   return ADN.data;
 }
 const adnUnread = d => d.pend.length + d.news.filter(n => n.ts > (+localStorage.getItem(ADN_SEEN) || 0)).length;
 function paintAdminBell() {
   const dot = $('#admin-bell-dot'); if (!dot || !ADN.data) return;
   const n = adnUnread(ADN.data); dot.style.display = n ? 'grid' : 'none'; dot.textContent = n > 9 ? '9+' : n;
+  if (window.renderAdminHub && !$('#admin-hub').classList.contains('hidden')) window.renderAdminHub();
 }
+const adminCounts = () => ({ ...((ADN.data && ADN.data.cnt) || {}), notif: ADN.data ? adnUnread(ADN.data) : 0 });
 async function adminBell(force) {
   if (ADN.busy || (!force && Date.now() - ADN.at < 90000)) return;
   ADN.busy = true; try { await buildAdminNotifs(); paintAdminBell(); } catch (e) {} ADN.busy = false;
@@ -660,7 +663,7 @@ async function adminNutri() {
 
 // ----------------------------------------------------------------- exportação
 window.LBX = {
-  home, openNotifs, waOpen, adminToday, open: openStudent, adminNotifs, adminBell,
+  home, openNotifs, waOpen, adminToday, open: openStudent, adminNotifs, adminBell, adminCounts,
   admin: tab => { if (tab === 'agenda') adminAgenda(); else if (tab === 'acomp') adminAcomp(); else if (tab === 'nutri') adminNutri(); }
 };
 window.lbOpenNotifs = openNotifs;
