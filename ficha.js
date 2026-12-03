@@ -275,11 +275,11 @@ function anamneseView(a) {
   AN.forEach(sec => {
     const rows = sec.f.filter(f => f[2] !== 'rules' && f[2] !== 'check' && f[2] !== 'photos' && d[f[0]] !== undefined && d[f[0]] !== '' && !(f[2] === 'sint' && !Object.keys(d[f[0]] || {}).length) && !(Array.isArray(d[f[0]]) && !d[f[0]].length));
     if (!rows.length) return;
-    h += `<div class="tr-section-title">${sec.t}</div>` + rows.map(f => {
+    h += `<div class="tr-section-title">${sec.t}</div><div class="tr-box">` + rows.map(f => {
       const v = d[f[0]];
       const txt = f[2] === 'sint' ? Object.entries(v).map(([k, x]) => `${k}: ${x}`).join('\n') : f[2] === 'date' ? fmtBR(v) : Array.isArray(v) ? v.join(', ') : String(v);
       return `<div class="fi-row"><small>${esc(f[1])}</small><div>${esc(txt)}</div></div>`;
-    }).join('');
+    }).join('') + '</div>';
   });
   return h;
 }

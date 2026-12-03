@@ -1061,13 +1061,14 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
 #screen-admin div[onclick^="openStudentModal"]{--white:#1d1810;--gray:#5b5242;--gold:#6b4a12;background:linear-gradient(165deg,#fffdf8,#f4ecdb)!important;border:1px solid #d9c9a2!important;border-radius:16px;padding:10px 14px!important;margin-bottom:8px;box-shadow:0 10px 24px -14px rgba(0,0,0,.85),inset 0 1px 0 #fff;color:#1d1810;}
 #screen-admin div[onclick^="openStudentModal"] *{border-color:#d9c9a2;}
 #screen-admin div[onclick^="openStudentModal"] [style*="border-radius: 50%"],#screen-admin div[onclick^="openStudentModal"] [style*="border-radius:50%"]{background:#f3ecdc!important;border:1.5px solid #B9821A!important;color:#6b4a12!important;}
-#screen-admin .card-title,.lbs .card-title,#screen-app .card-title{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#B9821A,#E8CE92 55%,#C9A45C)!important;border:0!important;border-radius:12px;padding:10px 14px;color:#1a1204!important;font-weight:800;letter-spacing:.14em;margin:16px 0 10px!important;box-shadow:0 8px 18px -10px rgba(0,0,0,.9);}
-#screen-admin .card-title *,.lbs .card-title *,#screen-app .card-title *{color:#1a1204!important;}
-#screen-admin .card-title::after,.lbs .card-title::after,#screen-app .card-title::after{display:none!important;}
+#screen-admin .card-title,.lbs .card-title,#screen-app .card-title,.lbs .tr-section-title{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#B9821A,#E8CE92 55%,#C9A45C)!important;border:0!important;border-radius:12px;padding:10px 14px;color:#1a1204!important;font-weight:800;letter-spacing:.14em;margin:16px 0 10px!important;box-shadow:0 8px 18px -10px rgba(0,0,0,.9);}
+#screen-admin .card-title *,.lbs .card-title *,#screen-app .card-title *,.lbs .tr-section-title *{color:#1a1204!important;}
+#screen-admin .card-title::after,.lbs .card-title::after,#screen-app .card-title::after,.lbs .tr-section-title::after,.lbs .tr-section-title::before{display:none!important;}
 #screen-admin .tr-empty,.lbs .tr-empty,#screen-app .tr-empty{color:#4a463e;text-align:center;padding:16px;}
 #screen-app .badge-box:not(.unlocked){--white:#3a3326;--gray:#5b5242;--gold:#6b4a12;background:linear-gradient(165deg,#ece5d3,#ddd3bb)!important;border:1px solid #bfb08a!important;opacity:.85;filter:grayscale(.4);color:#3a3326;}
 #screen-app .badge-box:not(.unlocked) *{color:#4a4233!important;}
 #page-feed [style*="Nenhuma atividade"],#page-feed div[style*="padding:40px"]{background:linear-gradient(165deg,#fffdf8,#f4ecdb);border:1px solid #d9c9a2;border-radius:16px;color:#4a463e!important;margin-top:12px;}
+.lbs .tr-status{background:linear-gradient(165deg,#fffdf8,#f4ecdb)!important;border:1px solid #d9c9a2;border-radius:12px;padding:9px 14px;color:#4a463e!important;display:block;}
 </style>
 </head>
 <body>
@@ -4774,7 +4775,7 @@ window.saveCustomPhrase = saveCustomPhrase;
 
 </script>
 <script type="module" src="treinos.js?v=8"></script>
-<script type="module" src="ficha.js?v=13"></script>
+<script type="module" src="ficha.js?v=14"></script>
 <script type="module" src="painelaluno.js?v=2"></script>
 <script type="module" src="extras.js?v=16"></script>
 </body>
