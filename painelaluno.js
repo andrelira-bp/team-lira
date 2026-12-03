@@ -162,7 +162,7 @@ function vEdit() {
   let h = `<div class="back-link" data-pa="cancelEdit">${ic('chev-l')}Rotinas do aluno</div>
     <div class="lux-title" style="font-size:26px">${r._new ? 'Nova rotina' : 'Editar rotina'}</div>
     <div class="tr-field"><label>Nome da rotina</label><input data-b="name" value="${esc(r.name)}" placeholder="Ex.: Hipertrofia — Avançado"></div>
-    <div class="tr-row"><div class="tr-field"><label>Objetivo</label><input data-b="goal" value="${esc(r.goal)}" placeholder="Hipertrofia"></div>
+    <div class="tr-row"><div class="tr-field"><label>Objetivo</label><textarea data-b="goal" rows="3" placeholder="Hipertrofia" style="min-height:76px">${esc(r.goal)}</textarea></div>
       <div class="tr-field"><label>Nível</label><select data-b="level">${['', 'Iniciante', 'Intermediário', 'Avançado'].map(x => `<option ${r.level === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
     <div class="tr-row"><div class="tr-field"><label>Início</label><input type="date" data-b="validFrom" value="${esc(r.validFrom || '')}"></div><div class="tr-field"><label>Fim</label><input type="date" data-b="validTo" value="${esc(r.validTo || '')}"></div></div>
     <div class="tr-row"><div class="tr-field"><label>Mostrar para o aluno</label><select data-b="hidden"><option value="no" ${!r.hidden ? 'selected' : ''}>Sempre (dentro das datas)</option><option value="yes" ${r.hidden ? 'selected' : ''}>Não mostrar</option></select></div>

@@ -1069,6 +1069,10 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
 #screen-app .badge-box:not(.unlocked) *{color:#4a4233!important;}
 #page-feed [style*="Nenhuma atividade"],#page-feed div[style*="padding:40px"]{background:linear-gradient(165deg,#fffdf8,#f4ecdb);border:1px solid #d9c9a2;border-radius:16px;color:#4a463e!important;margin-top:12px;}
 .lbs .tr-status{background:linear-gradient(165deg,#fffdf8,#f4ecdb)!important;border:1px solid #d9c9a2;border-radius:12px;padding:9px 14px;color:#4a463e!important;display:block;}
+:is(.lbs,#screen-admin,.tr-modal) .tr-field{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;margin-bottom:12px;--white:#f3ecdc;--gray:#c9bfa6;--gold:#C9A45C;}
+:is(.lbs,#screen-admin,.tr-modal) .tr-field>label{display:block;color:#E8CE92!important;font-weight:700;font-size:10px;letter-spacing:.2em;text-transform:uppercase;margin:0 0 6px 2px;line-height:1.4;white-space:normal;}
+:is(.lbs,#screen-admin,.tr-modal) .tr-field :is(input:not([type=checkbox]):not([type=radio]),textarea,select){background:#fffdf8!important;border:1px solid #cdb98a!important;color:#1d1810!important;border-radius:12px;}
+:is(.lbs,#screen-admin,.tr-modal) .tr-field textarea{line-height:1.5;min-height:90px;}
 </style>
 </head>
 <body>
@@ -4776,7 +4780,7 @@ window.saveCustomPhrase = saveCustomPhrase;
 </script>
 <script type="module" src="treinos.js?v=8"></script>
 <script type="module" src="ficha.js?v=14"></script>
-<script type="module" src="painelaluno.js?v=2"></script>
+<script type="module" src="painelaluno.js?v=3"></script>
 <script type="module" src="extras.js?v=16"></script>
 </body>
 </html>
