@@ -351,16 +351,16 @@ function vFreq() {
   const last30 = Array.from({ length: 30 }, (_, i) => addDays(t, -29 + i));
   const en = engagement();
   return `<div class="tr-section-title">Treinos por semana (últimas 8)</div>
-    <div style="display:flex;gap:6px;align-items:flex-end;height:110px;margin-bottom:6px">${weeks.map(x => `<div style="flex:1;text-align:center"><div style="height:${Math.round(x.n / max * 80)}px;min-height:2px;background:var(--gold-grad,#c9a45c);border-radius:4px"></div><div style="font-size:10px;color:var(--gray);margin-top:4px">${esc(fmtDate(x.ws).slice(0, 5))}</div><div style="font-size:11px">${x.n}</div></div>`).join('')}</div>
+    <div class="tr-box"><div style="display:flex;gap:6px;align-items:flex-end;height:110px;margin-bottom:6px">${weeks.map(x => `<div style="flex:1;text-align:center"><div style="height:${Math.round(x.n / max * 80)}px;min-height:2px;background:linear-gradient(180deg,#E8CE92,#B9821A);border-radius:4px"></div><div style="font-size:10px;color:var(--gray);margin-top:4px">${esc(fmtDate(x.ws).slice(0, 5))}</div><div style="font-size:11px;font-weight:700">${x.n}</div></div>`).join('')}</div></div>
     <div class="tr-section-title" style="margin-top:16px">Últimos 30 dias</div>
-    <div style="display:flex;flex-wrap:wrap;gap:4px">${last30.map(k => `<div title="${esc(fmtDate(k))}" style="width:calc(10% - 4px);aspect-ratio:1;border-radius:6px;background:${days[k] ? 'var(--gold,#c9a45c)' : '#222'};display:flex;align-items:center;justify-content:center;font-size:10px;color:${days[k] ? '#14100a' : '#666'}">${k.slice(8)}</div>`).join('')}</div>
-    <div style="font-size:12px;color:var(--gray);margin-top:12px">${en.total} treino${en.total !== 1 ? 's' : ''} finalizado${en.total !== 1 ? 's' : ''} no total · média de ${en.avg}x por semana (últimas 4 semanas).</div>`;
+    <div class="tr-box"><div style="display:flex;flex-wrap:wrap;gap:4px">${last30.map(k => `<div title="${esc(fmtDate(k))}" style="width:calc(10% - 4px);aspect-ratio:1;border-radius:6px;background:${days[k] ? 'linear-gradient(135deg,#C9A45C,#E8CE92)' : '#ebe3cf'};display:flex;align-items:center;justify-content:center;font-size:10px;color:${days[k] ? '#14100a' : '#8b7f68'};font-weight:${days[k] ? 700 : 500}">${k.slice(8)}</div>`).join('')}</div>
+    <div style="font-size:12px;color:var(--gray);margin-top:12px;font-weight:600">${en.total} treino${en.total !== 1 ? 's' : ''} finalizado${en.total !== 1 ? 's' : ''} no total · média de ${en.avg}x por semana (últimas 4 semanas).</div></div>`;
 }
 
 // ----------------------------------------------------------------- anotações (só o professor vê)
 function vNotas() {
-  return `<div class="tr-field"><label>Nova anotação (só você vê)</label><textarea id="pn-t" rows="3" placeholder="Lesão, preferências, combinados..."></textarea></div>
-    <button class="tr-btn solid tr-fin" data-pa="addNote">Salvar anotação</button>
+  return `<div class="tr-box"><div class="tr-field"><label>Nova anotação (só você vê)</label><textarea id="pn-t" rows="3" placeholder="Lesão, preferências, combinados..."></textarea></div>
+    <button class="tr-btn solid tr-fin" data-pa="addNote">Salvar anotação</button></div>
     <div style="margin-top:16px">${P.notes.length ? P.notes.slice().sort((a, b) => b.at - a.at).map(n => `<div class="tr-box"><div style="font-size:11px;color:var(--gray)">${esc(fmtDate(dayKey(n.at)))}</div><div style="font-size:13px;margin:6px 0;white-space:pre-wrap">${esc(n.text)}</div><button class="tr-btn sm danger" data-pa="delNote" data-id="${esc(n.id)}">Excluir</button></div>`).join('') : '<div class="tr-empty">Nenhuma anotação ainda.</div>'}</div>`;
 }
 
@@ -374,10 +374,10 @@ function vDieta() {
         <div style="font-size:12px;margin:6px 0 10px">${Math.round((m.size || 0) / 1024)} KB · enviado em ${esc(fmtDate(dayKey(m.updatedAt)))}</div>
         <div class="tr-row"><button class="tr-btn solid" data-pa="dOpen">Abrir PDF</button><button class="tr-btn danger" data-pa="dDel">Remover</button></div></div>`
     : '<div class="tr-empty">Nenhuma dieta anexada para este aluno ainda.</div>';
-  return `<p style="font-size:13px;color:var(--gray);margin:0 0 14px">Anexe o PDF da dieta (até 2 MB). O aluno vê na tela inicial, em Nutrição.</p>${cur}
-    <div class="tr-field" style="margin-top:14px"><label>${m ? 'Substituir por outro PDF' : 'Arquivo PDF'}</label><input id="pd-f" type="file" accept="application/pdf"></div>
+  return `<p style="font-size:13px;color:#d8cfb8;margin:0 0 14px">Anexe o PDF da dieta (até 2 MB). O aluno vê na tela inicial, em Nutrição.</p>${cur}
+    <div class="tr-box" style="margin-top:14px"><div class="tr-field"><label>${m ? 'Substituir por outro PDF' : 'Arquivo PDF'}</label><input id="pd-f" type="file" accept="application/pdf"></div>
     <button class="tr-btn solid tr-fin" data-pa="dUp">Enviar PDF</button>
-    <div class="tr-row" style="margin-top:10px"><button class="tr-btn" data-pa="notice" data-k="dieta">Avisar o aluno: dieta nova</button></div>`;
+    <div class="tr-row" style="margin-top:10px"><button class="tr-btn" data-pa="notice" data-k="dieta">Avisar o aluno: dieta nova</button></div></div>`;
 }
 async function dietPdf() {
   const m = P.diet; let b64 = '';
@@ -412,10 +412,10 @@ async function dietDelete() {
 
 // ----------------------------------------------------------------- avisos (push)
 function vAvisos() {
-  return `<p style="font-size:13px;color:var(--gray);margin:0 0 14px">Envia uma notificação para o celular do aluno (se ele tiver ativado os avisos) e deixa o recado no sino dele.</p>
+  return `<div class="tr-box"><p style="font-size:13px;color:var(--gray);margin:0 0 14px">Envia uma notificação para o celular do aluno (se ele tiver ativado os avisos) e deixa o recado no sino dele.</p>
     <div class="tr-row"><button class="tr-btn solid" data-pa="notice" data-k="treino">Treino novo disponível</button></div>
     <div class="tr-row" style="margin-top:8px"><button class="tr-btn solid" data-pa="notice" data-k="dieta">Dieta nova disponível</button></div>
-    <div class="tr-row" style="margin-top:8px"><button class="tr-btn" data-pa="notice" data-k="fisico">Responder atualização do físico</button></div>`;
+    <div class="tr-row" style="margin-top:8px"><button class="tr-btn" data-pa="notice" data-k="fisico">Responder atualização do físico</button></div></div>`;
 }
 
 // ----------------------------------------------------------------- cliques
