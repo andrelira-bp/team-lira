@@ -62,18 +62,20 @@ function volumeResumo(w) {
 async function open(u) {
   if (!u || !u.uid) return;
   closePanel();
-  Object.assign(P, { u, plan: { routines: [], cardio: [] }, logs: [], notes: [], tab: 'menu', ri: -1, edit: null, showArch: false, loaded: false });
+  Object.assign(P, { u, plan: { routines: [], cardio: [] }, logs: [], notes: [], tab: 'menu', ri: -1, edit: null, showArch: false, loaded: false, diet: null, dietLoaded: false });
   ov = document.createElement('div');
   ov.className = 'lbs'; ov.style.zIndex = 6700;
   ov.innerHTML = '<div class="lbs-in"><div class="tr-empty">Carregando painel do aluno...</div></div>';
   ov.addEventListener('click', onClick); ov.addEventListener('input', onInput); ov.addEventListener('change', onInput);
   document.body.appendChild(ov); document.body.style.overflow = 'hidden';
   try {
-    const [plan, logs, notes] = await Promise.all([
+    const [plan, logs, notes, diet] = await Promise.all([
       LB().get('plans', u.uid).catch(() => null),
       LB().listWhere('workoutLogs', 'uid', u.uid).catch(() => []),
-      LB().get('studentNotes', u.uid).catch(() => null)
+      LB().get('studentNotes', u.uid).catch(() => null),
+      LB().get('nutrition', u.uid).catch(() => null)
     ]);
+    P.diet = diet || null; P.dietLoaded = true;
     P.plan = { routines: (plan && plan.routines) || [], cardio: (plan && plan.cardio) || [] };
     P.logs = logs; P.notes = (notes && notes.items) || []; P.loaded = true;
   } catch (e) { /* mostra vazio */ }
@@ -89,7 +91,7 @@ function engagement() {
   return { last, avg, risk, total: logs.length };
 }
 
-const VIEW_TITLES = { treinos: 'Treinos', aerobico: 'Aeróbico', freq: 'Frequência', notas: 'Anotações', avisos: 'Avisar o aluno' };
+const VIEW_TITLES = { treinos: 'Treinos', aerobico: 'Aeróbico', freq: 'Frequência', notas: 'Anotações', avisos: 'Avisar o aluno', dieta: 'Dieta' };
 function pillsHtml(en) {
   return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px">${pill(en.risk ? ['Em risco', 'red'] : ['Engajado', 'green'])}<span class="tr-pill" style="margin:0">Último treino: ${en.last == null ? 'nunca' : en.last === 0 ? 'hoje' : 'há ' + en.last + ' dia' + (en.last > 1 ? 's' : '')}</span><span class="tr-pill" style="margin:0">Média: ${en.avg}x/semana</span></div>`;
 }
@@ -109,6 +111,9 @@ function vMenu(en) {
       ${T('f:aval', 'pulse', 'Avaliações', 'Peso, medidas e gráfico')}
       ${T('f:fotos', 'camera', 'Fotos', 'Anamnese e atualizações')}
       ${T('f:metas', 'target', 'Metas', 'Objetivos do aluno')}
+    </div>
+    <div class="hub-sec">Alimentação</div><div class="hub-grid">
+      ${T('dieta', 'utensils', 'Dieta', P.diet ? 'Protocolo anexado' : 'Anexar o PDF da dieta')}
     </div>
     <div class="hub-sec">Outros</div><div class="hub-grid">
       ${T('notas', 'file', 'Anotações', P.notes.length ? P.notes.length + ' anotaç' + (P.notes.length > 1 ? 'ões' : 'ão') : 'Só você vê')}
@@ -130,6 +135,7 @@ function render() {
     else if (P.tab === 'freq') h += vFreq();
     else if (P.tab === 'notas') h += vNotas();
     else if (P.tab === 'avisos') h += vAvisos();
+    else if (P.tab === 'dieta') h += vDieta();
   }
   const y = ov.scrollTop;
   ov.innerHTML = `<div class="lbs-in">${h}</div>`;
@@ -358,6 +364,52 @@ function vNotas() {
     <div style="margin-top:16px">${P.notes.length ? P.notes.slice().sort((a, b) => b.at - a.at).map(n => `<div class="tr-box"><div style="font-size:11px;color:var(--gray)">${esc(fmtDate(dayKey(n.at)))}</div><div style="font-size:13px;margin:6px 0;white-space:pre-wrap">${esc(n.text)}</div><button class="tr-btn sm danger" data-pa="delNote" data-id="${esc(n.id)}">Excluir</button></div>`).join('') : '<div class="tr-empty">Nenhuma anotação ainda.</div>'}</div>`;
 }
 
+// ----------------------------------------------------------------- dieta (PDF do protocolo nutricional)
+const MAX_PDF = 2 * 1024 * 1024, CHUNK = 500000;
+async function loadDiet() { try { P.diet = (await LB().get('nutrition', P.u.uid)) || null; } catch (e) { P.diet = null; } P.dietLoaded = true; }
+function vDieta() {
+  const m = P.diet;
+  const cur = !P.dietLoaded ? '<div class="tr-empty">Carregando...</div>' : m
+    ? `<div class="tr-box"><div class="fbk-h"><b>${esc(m.name || 'Protocolo.pdf')}</b><span class="fbk-ok">anexado</span></div>
+        <div style="font-size:12px;margin:6px 0 10px">${Math.round((m.size || 0) / 1024)} KB · enviado em ${esc(fmtDate(dayKey(m.updatedAt)))}</div>
+        <div class="tr-row"><button class="tr-btn solid" data-pa="dOpen">Abrir PDF</button><button class="tr-btn danger" data-pa="dDel">Remover</button></div></div>`
+    : '<div class="tr-empty">Nenhuma dieta anexada para este aluno ainda.</div>';
+  return `<p style="font-size:13px;color:var(--gray);margin:0 0 14px">Anexe o PDF da dieta (até 2 MB). O aluno vê na tela inicial, em Nutrição.</p>${cur}
+    <div class="tr-field" style="margin-top:14px"><label>${m ? 'Substituir por outro PDF' : 'Arquivo PDF'}</label><input id="pd-f" type="file" accept="application/pdf"></div>
+    <button class="tr-btn solid tr-fin" data-pa="dUp">Enviar PDF</button>
+    <div class="tr-row" style="margin-top:10px"><button class="tr-btn" data-pa="notice" data-k="dieta">Avisar o aluno: dieta nova</button></div>`;
+}
+async function dietPdf() {
+  const m = P.diet; let b64 = '';
+  for (let i = 0; i < m.chunks; i++) { const c = await LB().get('nutritionFiles', P.u.uid + '_' + i); b64 += (c && c.d) || ''; }
+  const bin = atob(b64), arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: 'application/pdf' });
+}
+async function dietUpload() {
+  const uid = P.u.uid, inp = ov.querySelector('#pd-f'), f = inp && inp.files[0];
+  if (!f) return LB().toast('Escolha o arquivo PDF');
+  if (f.type !== 'application/pdf') return LB().toast('O arquivo precisa ser PDF');
+  if (f.size > MAX_PDF) return LB().toast('PDF muito grande (máximo 2 MB). Comprima o arquivo.');
+  const btn = ov.querySelector('[data-pa="dUp"]'); btn.disabled = true; btn.textContent = 'Enviando...';
+  try {
+    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
+    const n = Math.ceil(b64.length / CHUNK), old = (P.diet || {}).chunks || 0;
+    for (let i = 0; i < n; i++) await LB().set('nutritionFiles', uid + '_' + i, { uid, i, d: b64.slice(i * CHUNK, (i + 1) * CHUNK) });
+    for (let i = n; i < old; i++) await LB().del('nutritionFiles', uid + '_' + i);
+    P.diet = { uid, name: f.name, size: f.size, chunks: n, updatedAt: Date.now() };
+    await LB().set('nutrition', uid, P.diet);
+    LB().toast('Dieta enviada'); render();
+  } catch (e) { btn.disabled = false; btn.textContent = 'Enviar PDF'; LB().toast('Erro ao enviar: ' + (e.code || e.message)); }
+}
+async function dietDelete() {
+  if (!confirm('Remover a dieta deste aluno?')) return;
+  try {
+    for (let i = 0; i < (P.diet.chunks || 0); i++) await LB().del('nutritionFiles', P.u.uid + '_' + i);
+    await LB().del('nutrition', P.u.uid); P.diet = null; LB().toast('Dieta removida'); render();
+  } catch (e) { LB().toast('Não foi possível remover'); }
+}
+
 // ----------------------------------------------------------------- avisos (push)
 function vAvisos() {
   return `<p style="font-size:13px;color:var(--gray);margin:0 0 14px">Envia uma notificação para o celular do aluno (se ele tiver ativado os avisos) e deixa o recado no sino dele.</p>
@@ -376,8 +428,13 @@ async function onClick(e) {
     const v = b.dataset.v;
     if (v.startsWith('f:')) return window.LBF && window.LBF.ficha(P.u, v.slice(2));
     if (v === 'wa') return window.LBX && window.LBX.waOpen(P.u);
-    P.tab = v; P.edit = null; P.fresh = true; return render();
+    P.tab = v; P.edit = null; P.fresh = true; render();
+    if (v === 'dieta') { P.dietLoaded = false; await loadDiet(); if (P.tab === 'dieta') render(); }
+    return;
   }
+  if (a === 'dOpen') { try { window.open(URL.createObjectURL(await dietPdf()), '_blank'); } catch (er) { LB().toast('Não foi possível abrir'); } return; }
+  if (a === 'dUp') return dietUpload();
+  if (a === 'dDel') return dietDelete();
   if (a === 'toggleArch') { P.showArch = !P.showArch; return render(); }
   if (a === 'newR') { const t = today(); P.edit = { _new: true, rid: uid8() + uid8(), name: '', goal: '', level: '', notes: '', validFrom: t, validTo: addDays(t, 30), hidden: false, autoArchive: false, workouts: [newWorkout(1)] }; return render(); }
   if (a === 'openR') { P.edit = JSON.parse(JSON.stringify(P.plan.routines[i])); P.edit.workouts = P.edit.workouts || []; return render(); }
