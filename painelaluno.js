@@ -16,7 +16,12 @@ const dayDiff = (a, b) => Math.round((new Date(a + 'T12:00:00') - new Date(b + '
 const GR = () => (window.LBT && window.LBT.GRUPOS) || {};
 const RPE = ['Muito leve', 'Leve', 'Moderada', 'Pouco intensa', 'Intensa', 'Muito intensa', 'Muito, muito intensa', 'Exaustão máxima'];
 
-const P = { u: null, plan: { routines: [], cardio: [] }, logs: [], notes: [], tab: 'menu', ri: -1, edit: null, showArch: false, loaded: false };
+const P = { u: null, plan: { routines: [], cardio: [] }, logs: [], notes: [], tab: 'menu', ri: -1, edit: null, showArch: false, loaded: false, wi: null, exOpen: {}, infoOpen: false, reorder: false, descOpen: false };
+if (!document.getElementById('pa-css')) {
+  const st = document.createElement('style'); st.id = 'pa-css';
+  st.textContent = `.pa-sub{font-size:12px;color:var(--gray);margin-top:4px;line-height:1.35}.pa-kv{font-size:13px;margin-top:10px}.pa-wc{cursor:pointer}.pa-wh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.pa-wr{display:flex;gap:6px;flex:none}.pa-wn{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gray);margin-bottom:2px}.pa-exec{font-size:11px;color:var(--gray);margin-top:6px}.pa-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}.pa-ttl{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px}.pa-ttl b{font-size:16px}.pa-ttl a{font-size:12px;color:var(--gold);cursor:pointer;letter-spacing:.06em}.pa-top{display:flex;align-items:center;gap:10px}.pa-sum{font-size:11px;color:var(--gray);margin-top:3px;line-height:1.3}.pa-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 6px}.pa-tiles .tr-btn{padding:12px 6px;font-size:11px;line-height:1.25;text-align:center}.tr-modal>h3{background:none!important;-webkit-text-fill-color:#E8CE92!important;color:#E8CE92!important;font-style:normal!important}`;
+  document.head.appendChild(st);
+}
 let ov = null;
 
 // ----------------------------------------------------------------- base
@@ -62,7 +67,7 @@ function volumeResumo(w) {
 async function open(u) {
   if (!u || !u.uid) return;
   closePanel();
-  Object.assign(P, { u, plan: { routines: [], cardio: [] }, logs: [], notes: [], tab: 'menu', ri: -1, edit: null, showArch: false, loaded: false, diet: null, dietLoaded: false });
+  Object.assign(P, { u, plan: { routines: [], cardio: [] }, logs: [], notes: [], tab: 'menu', ri: -1, edit: null, showArch: false, loaded: false, diet: null, dietLoaded: false, wi: null, exOpen: {}, infoOpen: false, reorder: false, descOpen: false });
   ov = document.createElement('div');
   ov.className = 'lbs'; ov.style.zIndex = 6700;
   ov.innerHTML = '<div class="lbs-in"><div class="tr-empty">Carregando painel do aluno...</div></div>';
@@ -130,7 +135,7 @@ function render() {
   } else {
     h = `<div class="back-link" data-pa="menu">${ic('chev-l')}Menu do aluno</div>
       <div class="lux-kicker">${esc(nome[0])}</div><div class="lux-title">${esc(VIEW_TITLES[P.tab] || '')}</div>`;
-    if (P.tab === 'treinos') h += P.edit ? vEdit() : vList();
+    if (P.tab === 'treinos') h += P.edit ? (P.wi != null && P.edit.workouts[P.wi] ? vWorkout() : vRoutine()) : vList();
     else if (P.tab === 'aerobico') h += vCardio();
     else if (P.tab === 'freq') h += vFreq();
     else if (P.tab === 'notas') h += vNotas();
@@ -163,36 +168,71 @@ function cardR({ r, i }) {
 
 // ----------------------------------------------------------------- treinos: editor da rotina do aluno
 function newWorkout(n) { return { id: uid8(), name: 'Treino ' + n, desc: '', exercises: [] }; }
-function vEdit() {
-  const r = P.edit;
-  let h = `<div class="back-link" data-pa="cancelEdit">${ic('chev-l')}Rotinas do aluno</div>
-    <div class="lux-title" style="font-size:26px">${r._new ? 'Nova rotina' : 'Editar rotina'}</div>
+function infoForm(r) {
+  return `<div style="margin-top:12px">
     <div class="tr-field"><label>Nome da rotina</label><input data-b="name" value="${esc(r.name)}" placeholder="Ex.: Hipertrofia — Avançado"></div>
     <div class="tr-row"><div class="tr-field"><label>Objetivo</label><textarea data-b="goal" rows="3" placeholder="Hipertrofia" style="min-height:76px">${esc(r.goal)}</textarea></div>
       <div class="tr-field"><label>Nível</label><select data-b="level">${['', 'Iniciante', 'Intermediário', 'Avançado'].map(x => `<option ${r.level === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
     <div class="tr-row"><div class="tr-field"><label>Início</label><input type="date" data-b="validFrom" value="${esc(r.validFrom || '')}"></div><div class="tr-field"><label>Fim</label><input type="date" data-b="validTo" value="${esc(r.validTo || '')}"></div></div>
     <div class="tr-row"><div class="tr-field"><label>Mostrar para o aluno</label><select data-b="hidden"><option value="no" ${!r.hidden ? 'selected' : ''}>Sempre (dentro das datas)</option><option value="yes" ${r.hidden ? 'selected' : ''}>Não mostrar</option></select></div>
       <div class="tr-field"><label>Arquivar automaticamente</label><select data-b="autoArchive"><option value="no" ${!r.autoArchive ? 'selected' : ''}>Não</option><option value="yes" ${r.autoArchive ? 'selected' : ''}>Sim, ao vencer</option></select></div></div>
-    <div class="tr-field"><label>Orientações gerais (o aluno vê)</label><textarea data-b="notes" placeholder="Aquecimento, cadência, descanso...">${esc(r.notes)}</textarea></div>`;
-  h += (r.workouts || []).map((w, wi) => {
-    const exec = r._new ? '' : `<div style="font-size:11px;color:var(--gray);margin:-4px 0 8px">${esc(execInfo(r.rid, w.id))}</div>`;
-    return `<div class="tr-wk"><div class="tr-field"><label>Treino ${wi + 1}</label><input data-b="w.${wi}.name" value="${esc(w.name)}" placeholder="Ex.: Peito e tríceps"></div>
-    <div class="tr-field"><label>Descrição (opcional)</label><input data-b="w.${wi}.desc" value="${esc(w.desc)}"></div>${exec}${volumeResumo(w)}
-    <div class="tr-row" style="margin:8px 0"><button class="tr-btn sm" data-pa="evo" data-w="${wi}">Evolução de cargas</button><button class="tr-btn sm" data-pa="fbk" data-w="${wi}">Feedbacks</button><button class="tr-btn sm" data-pa="wUp" data-w="${wi}">↑</button><button class="tr-btn sm" data-pa="wDn" data-w="${wi}">↓</button></div>
-    ${(w.exercises || []).map((ex, ei) => `<div class="tr-ed-ex ${ex.bi || (ei > 0 && w.exercises[ei - 1].bi) ? 'bi-link' : ''}"><div class="top"><img src="${LBT().gif(ex.id)}" loading="lazy" alt=""><b style="font-size:13px;font-weight:500;flex:1">${esc(ex.n)}</b>
-        <div class="tr-mini"><button data-pa="exUp" data-w="${wi}" data-e="${ei}">↑</button><button data-pa="exDn" data-w="${wi}" data-e="${ei}">↓</button><button data-pa="exRm" data-w="${wi}" data-e="${ei}">×</button></div></div>
-      <div class="grid"><input class="tr-in" data-b="w.${wi}.e.${ei}.series" value="${esc(ex.series)}" placeholder="Séries (3x10)"><input class="tr-in" data-b="w.${wi}.e.${ei}.carga" value="${esc(ex.carga)}" placeholder="Carga"><input class="tr-in" data-b="w.${wi}.e.${ei}.descanso" value="${esc(ex.descanso)}" placeholder="Descanso (s)" inputmode="numeric"></div>
+    <div class="tr-field"><label>Orientações gerais da rotina (o aluno vê)</label><textarea data-b="notes" placeholder="Aquecimento, cadência, descanso...">${esc(r.notes)}</textarea></div></div>`;
+}
+
+// nível 2: a rotina (dados + lista de treinos), como no MFIT
+function vRoutine() {
+  const r = P.edit, open = P.infoOpen || r._new;
+  let h = `<div class="back-link" data-pa="cancelEdit">${ic('chev-l')}Rotinas do aluno</div>
+    <div class="tr-box"><div class="pa-wh"><div style="min-width:0"><h4 style="margin:0">${esc(r.name || 'Nova rotina')}</h4>
+      <div class="pa-sub">${esc(fmtDate(r.validFrom))} – ${esc(fmtDate(r.validTo))}</div>
+      ${r.goal || r.level ? `<div class="pa-sub">${esc([r.goal, r.level].filter(Boolean).join(' | '))}</div>` : ''}</div>
+      <button class="tr-btn sm" data-pa="infoToggle">${open && !r._new ? 'Fechar' : 'Editar dados'}</button></div>
+      <div class="pa-kv"><b>Mostrar para o aluno:</b> ${r.hidden ? 'Não mostrar' : 'Sempre'}</div>
+      <div class="pa-kv"><b>Arquivar automaticamente:</b> ${r.autoArchive ? 'Sim, ao vencer' : 'Não'}</div>
+      ${open ? infoForm(r) : ''}</div>
+    <div class="tr-row" style="margin:10px 0"><button class="tr-btn ${P.reorder ? 'solid' : ''}" data-pa="reorder">Reordenar treinos</button><button class="tr-btn solid" data-pa="addW">+ Adicionar treino</button></div>`;
+  h += (r.workouts || []).map((w, wi) => `<div class="tr-box pa-wc" data-pa="openW" data-w="${wi}">
+      <div class="pa-wh"><div style="min-width:0"><div class="pa-wn">Treino ${wi + 1}</div><b style="font-size:15px">${esc(w.name)}</b></div>
+        <div class="pa-wr">${P.reorder ? `<button class="tr-btn sm" data-pa="wUp" data-w="${wi}">↑</button><button class="tr-btn sm" data-pa="wDn" data-w="${wi}">↓</button>` : ''}<button class="tr-btn sm" data-pa="wMenu" data-w="${wi}" aria-label="Mais opções">⋯</button></div></div>
+      ${w.desc ? `<div class="pa-sub">${esc(w.desc)}</div>` : ''}
+      ${r._new ? '' : `<div class="pa-exec">${esc(execInfo(r.rid, w.id))}</div>`}${volumeResumo(w)}
+      <div class="tr-row" style="margin-top:10px"><button class="tr-btn sm solid" data-pa="evo" data-w="${wi}">Evolução</button><button class="tr-btn sm" data-pa="fbk" data-w="${wi}">Feedbacks</button><button class="tr-btn sm" data-pa="openW" data-w="${wi}">Abrir ›</button></div></div>`).join('');
+  h += `<div class="tr-row" style="margin-top:6px"><button class="tr-btn" data-pa="print">Baixar treino</button><button class="tr-btn" data-pa="preview">Visão do aluno</button></div>
+    <button class="tr-btn solid tr-fin" data-pa="saveR" style="margin-top:10px">Salvar rotina</button>`;
+  return h;
+}
+
+// nível 3: um treino (exercícios recolhidos, abre um por vez), como no MFIT
+function vWorkout() {
+  const r = P.edit, wi = P.wi, w = r.workouts[wi], n = r.workouts.length, exs = w.exercises || [];
+  const keyOf = x => wi + ':' + x.id, allOpen = exs.length > 0 && exs.every(x => P.exOpen[keyOf(x)]);
+  const by = {}; let tot = 0;
+  exs.forEach(x => { const k = setsOf(x.series); if (!k) return; tot += k; const g = GR()[x.g] || x.g || 'Outros'; by[g] = (by[g] || 0) + k; });
+  let h = `<div class="back-link" data-pa="closeW">${ic('chev-l')}${esc(r.name || 'Rotina')}</div>
+    <div class="pa-tiles"><button class="tr-btn" data-pa="print">Baixar treino</button><button class="tr-btn" data-pa="preview">Visão do aluno</button><button class="tr-btn" data-pa="evo" data-w="${wi}">Evolução de cargas</button></div>
+    <div class="pa-nav"><button class="tr-btn sm" data-pa="prevW" ${wi === 0 ? 'disabled style="opacity:.4"' : ''}>‹ Anterior</button><b>Treino ${wi + 1} de ${n}</b><button class="tr-btn sm" data-pa="nextW" ${wi === n - 1 ? 'disabled style="opacity:.4"' : ''}>Próximo ›</button></div>
+    <div class="tr-box"><div style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--gray)">Resumo do treino</div>
+      <div style="font-size:15px;margin-top:6px"><b>${tot}</b> séries prescritas</div>
+      ${Object.keys(by).length ? `<div style="margin-top:8px">${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([g, k]) => `<span class="tr-pill">${esc(g)} ${k}</span>`).join('')}</div>` : ''}</div>
+    <div class="tr-box"><button class="tr-btn" data-pa="descToggle" style="width:100%;text-align:left;display:flex;justify-content:space-between"><span>Nome e orientações gerais</span><span>${P.descOpen ? '▴' : '▾'}</span></button>
+      ${P.descOpen ? `<div class="tr-field" style="margin-top:10px"><label>Nome do treino</label><input data-b="w.${wi}.name" value="${esc(w.name)}" placeholder="Ex.: Peito e tríceps"></div>
+      <div class="tr-field"><label>Orientações gerais do treino</label><textarea data-b="w.${wi}.desc" placeholder="O que o aluno deve saber sobre este treino">${esc(w.desc)}</textarea></div>` : ''}</div>
+    <button class="tr-btn solid tr-fin" data-pa="addEx" data-w="${wi}" style="margin:10px 0">+ Adicionar exercício</button>
+    <div class="pa-ttl"><b>${esc(w.name)}</b>${exs.length ? `<a data-pa="expAll" data-w="${wi}">${allOpen ? 'Recolher todos' : 'Expandir todos'}</a>` : ''}</div>`;
+  if (!exs.length) h += `<div class="tr-empty">Nenhum exercício neste treino ainda.</div>`;
+  h += exs.map((ex, ei) => {
+    const open = !!P.exOpen[keyOf(ex)], sum = [ex.series, ex.carga, ex.descanso ? ex.descanso + 's' : '', ex.cad ? 'cad. ' + ex.cad : ''].filter(Boolean).join(' · ');
+    return `<div class="tr-ed-ex ${ex.bi || (ei > 0 && exs[ei - 1].bi) ? 'bi-link' : ''}"><div class="top pa-top"><img src="${LBT().gif(ex.id)}" loading="lazy" alt="">
+      <div style="flex:1;min-width:0;cursor:pointer" data-pa="toggleEx" data-w="${wi}" data-e="${ei}"><b style="font-size:13px;font-weight:600">${esc(ex.n)}</b><div class="pa-sum">${esc(sum) || 'Sem séries definidas'}</div></div>
+      <button class="tr-btn sm" data-pa="exMenu" data-w="${wi}" data-e="${ei}" aria-label="Mais opções">⋯</button><button class="tr-btn sm" data-pa="toggleEx" data-w="${wi}" data-e="${ei}" aria-label="Abrir">${open ? '▴' : '▾'}</button></div>
+      ${open ? `<div class="grid" style="margin-top:10px"><input class="tr-in" data-b="w.${wi}.e.${ei}.series" value="${esc(ex.series)}" placeholder="Séries (3x10)"><input class="tr-in" data-b="w.${wi}.e.${ei}.carga" value="${esc(ex.carga)}" placeholder="Carga"><input class="tr-in" data-b="w.${wi}.e.${ei}.descanso" value="${esc(ex.descanso)}" placeholder="Descanso (s)" inputmode="numeric"></div>
       <div class="tr-tec">${LBT().TECNICAS.map(t => `<button type="button" data-pa="tec" data-w="${wi}" data-e="${ei}" data-t="${esc(t)}" class="${(ex.tec || []).includes(t) ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>
       <input class="tr-in" style="margin-top:8px;font-size:13px" data-b="w.${wi}.e.${ei}.cad" value="${esc(ex.cad || '')}" placeholder="Cadência (ex.: 3-1-1) — opcional">
       <input class="tr-in" style="margin-top:8px;font-size:13px" data-b="w.${wi}.e.${ei}.notas" value="${esc(ex.notas)}" placeholder="Observações e instruções (opcional)">
       ${ex.alt ? `<div style="font-size:12px;color:var(--gray);margin-top:8px">Alternativo: <b style="color:var(--white)">${esc(ex.alt.n)}</b> <button class="tr-btn sm danger" style="padding:4px 8px" data-pa="altRm" data-w="${wi}" data-e="${ei}">remover</button></div>` : ''}
-      <div class="tr-row" style="margin-top:8px"><button type="button" class="tr-btn sm" data-pa="swap" data-w="${wi}" data-e="${ei}">Trocar exercício</button><button type="button" class="tr-btn sm" data-pa="alt" data-w="${wi}" data-e="${ei}">Exercício alternativo</button></div>
-      ${ei < (w.exercises || []).length - 1 ? `<button type="button" class="tr-btn sm bi-btn ${ex.bi ? 'on' : ''}" data-pa="bi" data-w="${wi}" data-e="${ei}">${ex.bi ? 'Combinado com o próximo ✓' : 'Combinar com o próximo (bi-set, tri-set...)'}</button>` : ''}</div>`).join('')}
-    <div class="tr-row"><button class="tr-btn sm solid" data-pa="addEx" data-w="${wi}">Adicionar exercício</button><button class="tr-btn sm danger" data-pa="rmW" data-w="${wi}">Remover treino</button></div></div>`;
+      ${ei < exs.length - 1 ? `<button type="button" class="tr-btn sm bi-btn ${ex.bi ? 'on' : ''}" data-pa="bi" data-w="${wi}" data-e="${ei}">${ex.bi ? 'Combinado com o próximo ✓' : 'Combinar com o próximo (bi-set, tri-set...)'}</button>` : ''}` : ''}</div>`;
   }).join('');
-  h += `<button class="tr-btn tr-fin" data-pa="addW" style="margin-bottom:10px">Adicionar treino</button>
-    <div class="tr-row"><button class="tr-btn" data-pa="print">Baixar treino</button><button class="tr-btn" data-pa="preview">Visão do aluno</button></div>
-    <button class="tr-btn solid tr-fin" data-pa="saveR" style="margin-top:10px">Salvar rotina</button>`;
+  h += `<button class="tr-btn solid tr-fin" data-pa="saveR" style="margin-top:12px">Salvar rotina</button>`;
   return h;
 }
 const LBT = () => window.LBT;
@@ -225,7 +265,7 @@ async function saveEdit() {
   const list = P.plan.routines.slice(), i = list.findIndex(x => x.rid === clean.rid);
   if (i >= 0) list[i] = clean; else list.push(clean);
   try {
-    P.plan.routines = list; await savePlan(); P.edit = null; render(); LB().toast('Rotina salva');
+    P.plan.routines = list; await savePlan(); P.edit = null; P.wi = null; P.infoOpen = false; P.fresh = true; render(); LB().toast('Rotina salva');
     if (wasNew && confirm('Enviar um aviso (push) para ' + String(P.u.name || '').split(' ')[0] + ' de que há TREINO NOVO disponível?')) {
       await LB().set('notices', Date.now().toString(36) + Math.random().toString(36).slice(2, 7), { uid: P.u.uid, name: P.u.name || '', kind: 'treino', text: '', createdAt: Date.now() });
       LB().toast('Aviso de treino novo enviado');
@@ -436,17 +476,23 @@ function vWaBtns() {
     + B('idle', 'Aluno parado (sem treinar)', 'Chama de volta para o foco', dAttr('idle', '', ''));
 }
 
+// menu de opções (⋯): repassa o clique para o tratador principal
+function menuPop(title, items, wi, ei) {
+  const o = pop(`<h3 style="margin-bottom:12px">${esc(title)}</h3>` + items.map(([t, act, cls]) => `<button class="tr-btn ${cls || ''} tr-fin" style="margin-bottom:8px" data-pa="${act}" data-w="${wi}"${ei != null ? ` data-e="${ei}"` : ''}>${esc(t)}</button>`).join(''));
+  o.addEventListener('click', ev => { const bt = ev.target.closest('[data-pa]'); if (bt) { o.remove(); onClick({ target: bt }); } });
+}
+
 // ----------------------------------------------------------------- cliques
 async function onClick(e) {
   const b = e.target.closest('[data-pa]'); if (!b) return;
   const a = b.dataset.pa, i = +b.dataset.i, wi = +b.dataset.w, ei = +b.dataset.e;
   if (a === 'close') return closePanel();
-  if (a === 'menu') { P.tab = 'menu'; P.edit = null; P.fresh = true; return render(); }
+  if (a === 'menu') { P.tab = 'menu'; P.edit = null; P.wi = null; P.fresh = true; return render(); }
   if (a === 'go') {
     const v = b.dataset.v;
     if (v.startsWith('f:')) return window.LBF && window.LBF.ficha(P.u, v.slice(2));
     if (v === 'wa') return window.LBX && window.LBX.waOpen(P.u);
-    P.tab = v; P.edit = null; P.fresh = true; render();
+    P.tab = v; P.edit = null; P.wi = null; P.fresh = true; render();
     if (v === 'dieta') { P.dietLoaded = false; await loadDiet(); if (P.tab === 'dieta') render(); }
     return;
   }
@@ -454,9 +500,9 @@ async function onClick(e) {
   if (a === 'dUp') return dietUpload();
   if (a === 'dDel') return dietDelete();
   if (a === 'toggleArch') { P.showArch = !P.showArch; return render(); }
-  if (a === 'newR') { const t = today(); P.edit = { _new: true, rid: uid8() + uid8(), name: '', goal: '', level: '', notes: '', validFrom: t, validTo: addDays(t, 30), hidden: false, autoArchive: false, workouts: [newWorkout(1)] }; return render(); }
-  if (a === 'openR') { P.edit = JSON.parse(JSON.stringify(P.plan.routines[i])); P.edit.workouts = P.edit.workouts || []; return render(); }
-  if (a === 'cancelEdit') { P.edit = null; return render(); }
+  if (a === 'newR') { const t = today(); P.edit = { _new: true, rid: uid8() + uid8(), name: '', goal: '', level: '', notes: '', validFrom: t, validTo: addDays(t, 30), hidden: false, autoArchive: false, workouts: [newWorkout(1)] }; P.wi = null; P.infoOpen = true; P.reorder = false; P.exOpen = {}; P.fresh = true; return render(); }
+  if (a === 'openR') { P.edit = JSON.parse(JSON.stringify(P.plan.routines[i])); P.edit.workouts = P.edit.workouts || []; P.wi = null; P.infoOpen = false; P.reorder = false; P.exOpen = {}; P.fresh = true; return render(); }
+  if (a === 'cancelEdit') { P.edit = null; P.wi = null; P.infoOpen = false; P.fresh = true; return render(); }
   if (a === 'fromLib') return fromLibrary();
   if (a === 'cloneR') {
     const c = JSON.parse(JSON.stringify(P.plan.routines[i])); const t = today();
@@ -475,7 +521,18 @@ async function onClick(e) {
   // editor
   const r = P.edit;
   if (a === 'saveR') return saveEdit();
-  if (a === 'addW') { r.workouts.push(newWorkout(r.workouts.length + 1)); return render(); }
+  if (a === 'openW') { P.wi = wi; P.fresh = true; return render(); }
+  if (a === 'closeW') { P.wi = null; P.fresh = true; return render(); }
+  if (a === 'prevW') { if (P.wi > 0) P.wi--; P.fresh = true; return render(); }
+  if (a === 'nextW') { if (P.wi < r.workouts.length - 1) P.wi++; P.fresh = true; return render(); }
+  if (a === 'infoToggle') { P.infoOpen = !P.infoOpen; return render(); }
+  if (a === 'reorder') { P.reorder = !P.reorder; return render(); }
+  if (a === 'descToggle') { P.descOpen = !P.descOpen; return render(); }
+  if (a === 'toggleEx') { const x = r.workouts[wi].exercises[ei], k = wi + ':' + x.id; P.exOpen[k] = !P.exOpen[k]; return render(); }
+  if (a === 'expAll') { const l = r.workouts[wi].exercises, all = l.every(x => P.exOpen[wi + ':' + x.id]); l.forEach(x => { P.exOpen[wi + ':' + x.id] = !all; }); return render(); }
+  if (a === 'wMenu') return menuPop('Treino ' + (wi + 1) + ' — ' + r.workouts[wi].name, [['Abrir treino', 'openW'], ['Subir', 'wUp'], ['Descer', 'wDn'], ['Remover treino', 'rmW', 'danger']], wi);
+  if (a === 'exMenu') return menuPop(r.workouts[wi].exercises[ei].n, [['Trocar exercício', 'swap'], ['Exercício alternativo', 'alt'], ['Subir', 'exUp'], ['Descer', 'exDn'], ['Remover exercício', 'exRm', 'danger']], wi, ei);
+  if (a === 'addW') { r.workouts.push(newWorkout(r.workouts.length + 1)); P.wi = r.workouts.length - 1; P.descOpen = true; P.fresh = true; return render(); }
   if (a === 'rmW') { if (confirm('Remover este treino da rotina?')) { r.workouts.splice(wi, 1); render(); } return; }
   if (a === 'wUp' && wi > 0) { [r.workouts[wi - 1], r.workouts[wi]] = [r.workouts[wi], r.workouts[wi - 1]]; return render(); }
   if (a === 'wDn' && wi < r.workouts.length - 1) { [r.workouts[wi + 1], r.workouts[wi]] = [r.workouts[wi], r.workouts[wi + 1]]; return render(); }
