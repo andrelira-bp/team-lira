@@ -50,10 +50,10 @@ function waAviso(u, kind, k, d) {
   const item = String(k || 'plano').toLowerCase();
   let t;
   if (kind === 'analisado') t = `Olá ${first(u && u.name)}! Sou o assistente virtual LBody, o Lira já analisou o seu feedback da semana.`;
-  else if (kind === 'cobrar') t = `${hi} Como foi a sua semana? Não esqueça de enviar o seu feedback pelo app L Body. 💪`;
-  else if (kind === 'idle') t = `${hi} Senti sua falta nos treinos. Está tudo bem? Vamos retomar essa semana? Vamos voltar pro foco? 💪`;
+  else if (kind === 'cobrar') t = `${hi} Como foi a sua semana? Não esqueça de enviar o seu feedback pelo app L Body.`;
+  else if (kind === 'idle') t = `${hi} Senti sua falta nos treinos. Está tudo bem? Vamos retomar essa semana? Vamos voltar pro foco?`;
   else if (kind === 'troca') t = `${hi} Chegou a data da ${item}${d ? ' (' + fmtBR(d) + ')' : ''}. Entre no aplicativo LBody e preencha o formulário de *Atualização do Físico*.`;
-  else t = d ? `${hi} Seu ${item} ${daysLeft(d) < 0 ? 'venceu' : 'vence'} em ${fmtBR(d)}. Vamos renovar? 💪` : `${hi} Seu ${item} está na data de renovação. Vamos renovar? 💪`;
+  else t = d ? `${hi} Seu ${item} ${daysLeft(d) < 0 ? 'venceu' : 'vence'} em ${fmtBR(d)}. Vamos renovar?` : `${hi} Seu ${item} está na data de renovação. Vamos renovar? 💪`;
   return waOpen(u, t);
 }
 
