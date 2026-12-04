@@ -43,6 +43,20 @@ function waOpen(user, text) {
   window.open(l, '_blank');
 }
 
+// mensagens de aviso por WhatsApp (usadas no Acompanhamento e no Painel do aluno)
+// kind: analisado | cobrar | idle | troca (troca de treino / atualização do físico) | venc (plano, treino...)
+function waAviso(u, kind, k, d) {
+  const hi = `Olá ${first(u && u.name)}! Sou o assistente virtual LBody.`;
+  const item = String(k || 'plano').toLowerCase();
+  let t;
+  if (kind === 'analisado') t = `Olá ${first(u && u.name)}! Sou o assistente virtual LBody, o Lira já analisou o seu feedback da semana.`;
+  else if (kind === 'cobrar') t = `${hi} Como foi a sua semana? Não esqueça de enviar o seu feedback pelo app L Body. 💪`;
+  else if (kind === 'idle') t = `${hi} Senti sua falta nos treinos. Está tudo bem? Vamos retomar essa semana? Vamos voltar pro foco? 💪`;
+  else if (kind === 'troca') t = `${hi} Chegou a data da ${item}${d ? ' (' + fmtBR(d) + ')' : ''}. Entre no aplicativo LBody e preencha o formulário de *Atualização do Físico*.`;
+  else t = d ? `${hi} Seu ${item} ${daysLeft(d) < 0 ? 'venceu' : 'vence'} em ${fmtBR(d)}. Vamos renovar? 💪` : `${hi} Seu ${item} está na data de renovação. Vamos renovar? 💪`;
+  return waOpen(u, t);
+}
+
 // ----------------------------------------------------------------- telas cheias (aluno)
 let _sheet = null;
 function closeSheet() { if (_sheet) { _sheet.remove(); _sheet = null; document.body.style.overflow = ''; } }
@@ -607,11 +621,10 @@ async function adminAcomp() {
       }
       const u = AD.users.find(x => x.uid === (row.dataset.uid || (fbs.find(f => f.id === row.dataset.id) || {}).uid));
       if (!u) return;
-      if (a === 'wa') return waOpen(u, `Olá ${first(u.name)}! Sou o assistente virtual LBody, o Lira já analisou o seu feedback da semana.`);
-      if (a === 'cobrar') return waOpen(u, `Olá ${first(u.name)}! Sou o assistente virtual LBody. Como foi a sua semana? Não esqueça de enviar o seu feedback pelo app L Body. 💪`);
-      if (a === 'idle') return waOpen(u, `Olá ${first(u.name)}! Sou o assistente virtual LBody. Senti sua falta nos treinos. Está tudo bem? Vamos retomar essa semana? Vamos voltar pro foco? 💪`);
-      if (a === 'venc' && /^(Troca|Atualização)/.test(row.dataset.k)) { const k = row.dataset.k, d = row.dataset.d; return waOpen(u, `Olá ${first(u.name)}! Sou o assistente virtual LBody. Chegou a data da ${k.toLowerCase()} (${fmtBR(d)}). Entre no aplicativo LBody e preencha o formulário de *Atualização do Físico*.`); }
-      if (a === 'venc') { const k = row.dataset.k, d = row.dataset.d, n = daysLeft(d); return waOpen(u, `Olá ${first(u.name)}! Sou o assistente virtual LBody. Seu ${k.toLowerCase()} ${n < 0 ? 'venceu' : 'vence'} em ${fmtBR(d)}. Vamos renovar? 💪`); }
+      if (a === 'wa') return waAviso(u, 'analisado');
+      if (a === 'cobrar') return waAviso(u, 'cobrar');
+      if (a === 'idle') return waAviso(u, 'idle');
+      if (a === 'venc') return waAviso(u, /^(Troca|Atualização)/.test(row.dataset.k) ? 'troca' : 'venc', row.dataset.k, row.dataset.d);
     });
   }
 }
@@ -663,7 +676,7 @@ async function adminNutri() {
 
 // ----------------------------------------------------------------- exportação
 window.LBX = {
-  home, openNotifs, waOpen, adminToday, open: openStudent, adminNotifs, adminBell, adminCounts,
+  home, openNotifs, waOpen, waAviso, adminToday, open: openStudent, adminNotifs, adminBell, adminCounts,
   admin: tab => { if (tab === 'agenda') adminAgenda(); else if (tab === 'acomp') adminAcomp(); else if (tab === 'nutri') adminNutri(); }
 };
 window.lbOpenNotifs = openNotifs;

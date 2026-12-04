@@ -103,7 +103,7 @@ function vMenu(en) {
       ${T('treinos', 'dumbbell', 'Treinos', ativas + (ativas === 1 ? ' rotina ativa' : ' rotinas ativas'))}
       ${T('aerobico', 'pulse', 'Aeróbico', cardio ? cardio + ' prescrito' + (cardio > 1 ? 's' : '') : 'Nenhum prescrito')}
       ${T('freq', 'calendar', 'Frequência', en.avg + 'x por semana')}
-      ${T('avisos', 'bell', 'Avisar o aluno', 'Treino novo, dieta, físico')}
+      ${T('avisos', 'bell', 'Avisar o aluno', 'Notificação e WhatsApp')}
     </div>
     <div class="hub-sec">Acompanhamento</div><div class="hub-grid">
       ${T('f:anam', 'list', 'Anamnese', 'Cadastro completo')}
@@ -415,7 +415,25 @@ function vAvisos() {
   return `<div class="tr-box"><p style="font-size:13px;color:var(--gray);margin:0 0 14px">Envia uma notificação para o celular do aluno (se ele tiver ativado os avisos) e deixa o recado no sino dele.</p>
     <div class="tr-row"><button class="tr-btn solid" data-pa="notice" data-k="treino">Treino novo disponível</button></div>
     <div class="tr-row" style="margin-top:8px"><button class="tr-btn solid" data-pa="notice" data-k="dieta">Dieta nova disponível</button></div>
-    <div class="tr-row" style="margin-top:8px"><button class="tr-btn" data-pa="notice" data-k="fisico">Responder atualização do físico</button></div></div>`;
+    <div class="tr-row" style="margin-top:8px"><button class="tr-btn" data-pa="notice" data-k="fisico">Responder atualização do físico</button></div></div>
+    <div class="tr-section-title">Avisar pelo WhatsApp</div>
+    <div class="tr-box"><p style="font-size:13px;color:var(--gray);margin:0 0 14px">Abre o WhatsApp do aluno com a mensagem pronta. É só tocar em enviar.${P.u.phone ? '' : ' <b>Este aluno ainda não tem WhatsApp cadastrado.</b>'}</p>
+    ${vWaBtns()}</div>`;
+}
+function vWaBtns() {
+  const u = P.u, t = today();
+  const dl = d => Math.round((new Date(d + 'T00:00:00') - new Date(t + 'T00:00:00')) / 86400000);
+  const st = d => !d ? 'sem data cadastrada' : dl(d) < 0 ? 'venceu em ' + fmtDate(d) : dl(d) === 0 ? 'vence hoje' : 'vence em ' + fmtDate(d);
+  const act = (P.plan.routines || []).filter(r => !r.archived && r.validTo).sort((a, b) => String(b.validTo).localeCompare(String(a.validTo)))[0];
+  const B = (k, n, sub, extra) => `<button class="tr-btn" style="width:100%;text-align:left;margin-bottom:8px;display:block" data-pa="waAv" data-k="${k}"${extra || ''}><b>${n}</b><br><small>${sub}</small></button>`;
+  const dAttr = (kind, label, d) => ` data-kind="${kind}" data-lbl="${esc(label)}" data-d="${esc(d || '')}"`;
+  return B('plano', 'Plano vencido / vencendo', st(u.planEnd), dAttr('venc', 'plano', u.planEnd))
+    + B('treino', 'Treino vencido / vencendo', act ? esc(act.name || 'Rotina') + ' · ' + st(act.validTo) : 'sem rotina ativa com data', dAttr('venc', 'treino ' + (act && act.name || ''), act && act.validTo))
+    + B('troca', 'Troca de treino', st(u.treinoTrocaEm), dAttr('troca', 'troca de treino', u.treinoTrocaEm))
+    + B('fisico', 'Atualização do físico', st(u.fisicoEm), dAttr('troca', 'atualização do físico', u.fisicoEm))
+    + B('cobrar', 'Cobrar o feedback da semana', 'Lembra de enviar o feedback pelo app', dAttr('cobrar', '', ''))
+    + B('analisado', 'Feedback analisado', 'Avisa que o Lira já viu o feedback', dAttr('analisado', '', ''))
+    + B('idle', 'Aluno parado (sem treinar)', 'Chama de volta para o foco', dAttr('idle', '', ''));
 }
 
 // ----------------------------------------------------------------- cliques
@@ -487,6 +505,7 @@ async function onClick(e) {
   }
   if (a === 'delNote') { if (!confirm('Excluir esta anotação?')) return; const items = P.notes.filter(n => n.id !== b.dataset.id); try { await LB().set('studentNotes', P.u.uid, { uid: P.u.uid, items }); P.notes = items; render(); } catch (er) { LB().toast('Não foi possível excluir'); } return; }
   // ficha e avisos
+  if (a === 'waAv') return window.LBX && window.LBX.waAviso(P.u, b.dataset.kind, b.dataset.lbl, b.dataset.d);
   if (a === 'notice') return window.sendNotice && window.sendNotice(b.dataset.k);
 }
 
