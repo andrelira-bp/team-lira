@@ -320,7 +320,7 @@ const findAppt = id => { if (String(id).startsWith('fx|')) { const [, sid, k] = 
 const userOf = id => AD.users.find(u => u.uid === id) || { name: '', uid: id };
 function reminderText(a) {
   const when = a.date === today() ? 'hoje' : a.date === addDays(today(), 1) ? 'amanhã' : 'no dia ' + fmtBR(a.date);
-  return `Oi ${first(a.name)}! Passando para lembrar do nosso ${(a.title || 'treino presencial').toLowerCase()} ${when}${a.time ? ' às ' + a.time : ''}. Até lá! 💪`;
+  return `Olá ${first(a.name)}! Sou o assistente virtual LBody. Passando para lembrar do seu ${(a.title || 'treino presencial').toLowerCase()} ${when}${a.time ? ' às ' + a.time : ''}. Até lá!`;
 }
 
 async function adminToday() {
@@ -607,11 +607,11 @@ async function adminAcomp() {
       }
       const u = AD.users.find(x => x.uid === (row.dataset.uid || (fbs.find(f => f.id === row.dataset.id) || {}).uid));
       if (!u) return;
-      if (a === 'wa') return waOpen(u, `Oi ${first(u.name)}! Vi o seu feedback da semana. `);
-      if (a === 'cobrar') return waOpen(u, `Oi ${first(u.name)}! Como foi a sua semana? Não esqueça de enviar o seu feedback pelo app L Body. 💪`);
-      if (a === 'idle') return waOpen(u, `Oi ${first(u.name)}! Senti sua falta nos treinos. Está tudo bem? Vamos retomar essa semana? 💪`);
-      if (a === 'venc' && /^(Troca|Atualização)/.test(row.dataset.k)) { const k = row.dataset.k, d = row.dataset.d; return waOpen(u, `Oi ${first(u.name)}! Chegou a data da ${k.toLowerCase()} (${fmtBR(d)}). Vamos combinar? 💪`); }
-      if (a === 'venc') { const k = row.dataset.k, d = row.dataset.d, n = daysLeft(d); return waOpen(u, `Oi ${first(u.name)}! Seu ${k.toLowerCase()} ${n < 0 ? 'venceu' : 'vence'} em ${fmtBR(d)}. Vamos renovar? 💪`); }
+      if (a === 'wa') return waOpen(u, `Olá ${first(u.name)}! Sou o assistente virtual LBody, o Lira já analisou o seu feedback da semana.`);
+      if (a === 'cobrar') return waOpen(u, `Olá ${first(u.name)}! Sou o assistente virtual LBody. Como foi a sua semana? Não esqueça de enviar o seu feedback pelo app L Body. 💪`);
+      if (a === 'idle') return waOpen(u, `Olá ${first(u.name)}! Sou o assistente virtual LBody. Senti sua falta nos treinos. Está tudo bem? Vamos retomar essa semana? Vamos voltar pro foco? 💪`);
+      if (a === 'venc' && /^(Troca|Atualização)/.test(row.dataset.k)) { const k = row.dataset.k, d = row.dataset.d; return waOpen(u, `Olá ${first(u.name)}! Sou o assistente virtual LBody. Chegou a data da ${k.toLowerCase()} (${fmtBR(d)}). Entre no aplicativo LBody e preencha o formulário de *Atualização do Físico*.`); }
+      if (a === 'venc') { const k = row.dataset.k, d = row.dataset.d, n = daysLeft(d); return waOpen(u, `Olá ${first(u.name)}! Sou o assistente virtual LBody. Seu ${k.toLowerCase()} ${n < 0 ? 'venceu' : 'vence'} em ${fmtBR(d)}. Vamos renovar? 💪`); }
     });
   }
 }
