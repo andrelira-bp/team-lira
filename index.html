@@ -3626,6 +3626,15 @@ async function openStudentModal(uid) {
     + '<div style="display:flex;gap:8px;margin-top:10px"><button onclick="savePlanEnd()" class="btn-gold" style="flex:1;padding:12px">Salvar dados</button><button onclick="LBX.waOpen(window.modalUser())" class="btn-gold wa" style="flex:1;padding:12px">WhatsApp</button></div>'
     + '<div style="margin-top:14px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)">Avisar o aluno (push)</div>'
     + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button onclick="sendNotice(\'treino\')" class="btn-gold" style="flex:1;min-width:130px;padding:11px;font-size:13px">🏋️ Treino novo</button><button onclick="sendNotice(\'dieta\')" class="btn-gold" style="flex:1;min-width:130px;padding:11px;font-size:13px">🥗 Dieta nova</button><button onclick="sendNotice(\'fisico\')" class="btn-gold" style="flex:1;min-width:130px;padding:11px;font-size:13px">📏 Resp. físico</button></div>'
+    + '<div style="margin-top:14px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)">Avisar pelo WhatsApp (mensagem pronta)</div>'
+    + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">'
+    + '<button onclick="waAv(\'venc\',\'plano\',\'plan-end-input\')" class="btn-gold wa" style="flex:1;min-width:150px;padding:11px;font-size:13px">Plano vencido / vencendo</button>'
+    + '<button onclick="waAv(\'treino\',\'treino\')" class="btn-gold wa" style="flex:1;min-width:150px;padding:11px;font-size:13px">Treino vencido / vencendo</button>'
+    + '<button onclick="waAv(\'troca\',\'troca de treino\',\'swap-input\')" class="btn-gold wa" style="flex:1;min-width:150px;padding:11px;font-size:13px">Troca de treino</button>'
+    + '<button onclick="waAv(\'troca\',\'atualização do físico\',\'fisico-input\')" class="btn-gold wa" style="flex:1;min-width:150px;padding:11px;font-size:13px">Atualização do físico</button>'
+    + '<button onclick="waAv(\'cobrar\')" class="btn-gold wa" style="flex:1;min-width:150px;padding:11px;font-size:13px">Cobrar feedback da semana</button>'
+    + '<button onclick="waAv(\'analisado\')" class="btn-gold wa" style="flex:1;min-width:150px;padding:11px;font-size:13px">Feedback analisado</button>'
+    + '<button onclick="waAv(\'idle\')" class="btn-gold wa" style="flex:1;min-width:150px;padding:11px;font-size:13px">Aluno parado</button></div>'
     + '<button onclick="LBF.ficha(window.modalUser())" class="btn-gold" style="width:100%;margin-top:8px;padding:13px">Ficha completa (anamnese, avaliações, fotos, metas)</button>';
 
   // Show/hide approve button based on status
@@ -4317,6 +4326,21 @@ async function sendNotice(kind){
   }catch(e){ showToast('Não foi possível enviar: ' + (e.code||e.message)); }
 }
 window.sendNotice = sendNotice;
+// aviso por WhatsApp (mensagem pronta) direto do cadastro do aluno
+async function waAv(kind, lbl, inputId){
+  const u = currentModalUser; if(!u || !window.LBX) return;
+  let d = inputId ? (document.getElementById(inputId)||{}).value || '' : '';
+  if(kind === 'treino'){
+    try{
+      const ps = await getDoc(doc(db,'plans',u.uid));
+      const rs = ((ps.exists() ? ps.data().routines : []) || []).filter(r => !r.archived && r.validTo).sort((a,b) => String(b.validTo).localeCompare(String(a.validTo)));
+      if(rs[0]){ lbl = 'treino ' + (rs[0].name||''); d = rs[0].validTo; }
+    }catch(e){}
+    return LBX.waAviso(u, 'venc', lbl, d);
+  }
+  LBX.waAviso(u, kind, lbl, d);
+}
+window.waAv = waAv;
 window.savePlanEnd = savePlanEnd; window.renderExpiry = renderExpiry;
 
 // ===== ABRIR DIRETO: toque no push leva o aluno para a tela certa =====
