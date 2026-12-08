@@ -192,7 +192,7 @@ function vRoutine() {
       ${open ? infoForm(r) : ''}</div>
     <div class="tr-row" style="margin:10px 0"><button class="tr-btn ${P.reorder ? 'solid' : ''}" data-pa="reorder">Reordenar treinos</button><button class="tr-btn solid" data-pa="addW">+ Adicionar treino</button></div>`;
   h += (r.workouts || []).map((w, wi) => `<div class="tr-box pa-wc" data-pa="openW" data-w="${wi}">
-      <div class="pa-wh"><div style="min-width:0"><div class="pa-wn">Treino ${wi + 1}</div><b style="font-size:15px">${esc(w.name)}</b></div>
+      ${LBT().wHead(w.name, wi + 1, 'tag')}<div class="pa-wh"><div style="min-width:0">${LBT().wHead(w.name, wi + 1, 'title')}</div>
         <div class="pa-wr">${P.reorder ? `<button class="tr-btn sm" data-pa="wUp" data-w="${wi}">↑</button><button class="tr-btn sm" data-pa="wDn" data-w="${wi}">↓</button>` : ''}<button class="tr-btn sm" data-pa="wMenu" data-w="${wi}" aria-label="Mais opções">⋯</button></div></div>
       ${w.desc ? `<div class="pa-sub">${esc(w.desc)}</div>` : ''}
       ${r._new ? '' : `<div class="pa-exec">${esc(execInfo(r.rid, w.id))}</div>`}${volumeResumo(w)}

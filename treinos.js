@@ -254,9 +254,16 @@ function weekStrip() {
   return `<div class="tr-box"><div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)">Frequência de treinos</div><div class="tr-wk">${cells}</div></div>`;
 }
 
-function wHead(name) {
-  const m = String(name).match(/^s*(Treinos+[^s–—-]+)s*[-–—:]s*(.+)$/i);
-  return m ? `<span class="tr-wtag">${esc(m[1])}</span><h4>${esc(m[2])}</h4>` : `<h4>${esc(name)}</h4>`;
+function wHead(name, num, part) {
+  const n = String(name || '').trim();
+  let tag = '', title = n;
+  if (n.toLowerCase().startsWith('treino ')) {
+    const k = n.split('').findIndex(c => c === '-' || c === '–' || c === '—' || c === ':');
+    if (k > 0 && n.slice(0, k).trim().split(' ').length === 2) { tag = n.slice(0, k).trim(); title = n.slice(k + 1).trim(); }
+  }
+  if (!tag && num) tag = 'Treino ' + num;
+  const tg = tag ? `<span class="tr-wtag">${esc(tag)}</span>` : '', hd = `<h4>${esc(title)}</h4>`;
+  return part === 'tag' ? tg : part === 'title' ? hd : tg + hd;
 }
 
 function vList() {
@@ -729,4 +736,4 @@ async function resolveLog(id) {
   } catch (e) { LB().toast('Não foi possível salvar a resposta'); }
 }
 
-window.LBT = { student, admin, picker: pickerRender, gif, GRUPOS, TECNICAS, isIso, freezeIso, workoutHtml: (r, w) => workoutHtml(r, w, false) };
+window.LBT = { wHead, student, admin, picker: pickerRender, gif, GRUPOS, TECNICAS, isIso, freezeIso, workoutHtml: (r, w) => workoutHtml(r, w, false) };
