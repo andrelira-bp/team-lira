@@ -58,6 +58,13 @@ const CSS = `
 .tr-ex{display:flex;gap:16px;border:1px solid var(--line);background:var(--dark2);padding:18px 16px;margin-bottom:16px;position:relative;}
 .tr-ex.done{opacity:.55;}
 .tr-ex.done .tr-ex-meta,.tr-ex.done .tr-ex-note,.tr-ex.done .tr-gif{display:none;}
+.tr-wk{display:flex;justify-content:space-between;gap:4px;margin-top:10px;}
+.tr-wk>div{flex:1;text-align:center;font-size:11px;color:var(--gray);}
+.tr-wk i{display:block;width:32px;height:32px;margin:0 auto 6px;border-radius:50%;border:1px solid #4a4130;position:relative;box-sizing:border-box;}
+.tr-wk .on i{background:var(--gold-grad);border-color:var(--gold);}
+.tr-wk .on i::after{content:"";width:6px;height:11px;border:solid #14100a;border-width:0 2px 2px 0;transform:rotate(45deg);position:absolute;top:7px;left:11px;}
+.tr-wk .now i{border-color:var(--gold);box-shadow:0 0 0 2px rgba(201,168,76,.25);}
+.tr-wk .now{color:var(--gold);font-weight:600;}
 .tr-chk{width:28px;height:28px;border-radius:50%;border:1px solid #4a4130;background:transparent;flex-shrink:0;cursor:pointer;margin-top:2px;position:relative;}
 .tr-ex.done .tr-chk{background:var(--gold-grad);border-color:var(--gold);}
 .tr-ex.done .tr-chk::after{content:"";width:6px;height:11px;border:solid #14100a;border-width:0 2px 2px 0;transform:rotate(45deg);position:absolute;top:5px;left:10px;}
@@ -235,10 +242,22 @@ function renderStudent() {
   window.scrollTo(0, S.view === 'workout' ? y : 0);
 }
 
+function weekStrip() {
+  const t = String(LB().today()).slice(0, 10), [y, m, d] = t.split('-').map(Number);
+  const base = new Date(Date.UTC(y, m - 1, d)), dow = (base.getUTCDay() + 6) % 7;
+  const done = new Set((S.logs || []).map(l => dayKey(l.finishedAt)));
+  const cells = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((lt, i) => {
+    const k = new Date(base.getTime() + (i - dow) * 86400000).toISOString().slice(0, 10);
+    return `<div class="${done.has(k) ? 'on' : ''} ${k === t ? 'now' : ''}"><i></i>${lt}</div>`;
+  }).join('');
+  return `<div class="tr-box"><div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)">Frequência de treinos</div><div class="tr-wk">${cells}</div></div>`;
+}
+
 function vList() {
   const rs = validRoutines();
   let h = `<div class="lux-kicker">Seus treinos</div><div class="lux-title">Minha <em>rotina</em></div>
     <p class="lux-sub">Montada pelo seu professor, com a demonstração de cada exercício.</p>`;
+  h += weekStrip();
   if (!rs.length) {
     h += `<div class="tr-empty">${ic('dumbbell')}<div>Você ainda não tem uma rotina ativa.<br>Quando o seu professor atribuir um treino, ele aparece aqui.</div></div>`;
   } else {
@@ -436,8 +455,9 @@ function finishModal() {
       const o2 = modal(`<h3>Parabéns!</h3><div style="text-align:center;font-size:14px;margin-bottom:6px">Você concluiu o seu treino.</div>
         <div class="tr-big" style="font-size:54px">${dur(secs)}</div>
         <div style="text-align:center;font-size:12px;color:var(--gray);margin-bottom:6px">Início ${hhmm(log.startedAt)} · Fim ${hhmm(now)}</div>
-        <div style="text-align:center;font-size:12px;color:var(--gray);margin-bottom:18px">${esc(w.name)} · ${fmtDate(dayKey(now))}</div>
-        <button class="tr-btn solid tr-fin" data-x="1">Fechar</button>`, () => { S.view = 'routine'; renderStudent(); });
+        <div style="text-align:center;font-size:12px;color:var(--gray);margin-bottom:12px">${esc(w.name)} · ${fmtDate(dayKey(now))}</div>
+        ${weekStrip()}
+        <button class="tr-btn solid tr-fin" style="margin-top:14px" data-x="1">Fechar</button>`, () => { S.view = 'routine'; renderStudent(); });
       return o2;
     } catch (e) {
       btn.disabled = false; btn.textContent = 'Concluir';
