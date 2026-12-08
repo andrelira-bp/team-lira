@@ -261,8 +261,9 @@ function wHead(name, num, part) {
     const k = n.split('').findIndex(c => c === '-' || c === '–' || c === '—' || c === ':');
     if (k > 0 && n.slice(0, k).trim().split(' ').length === 2) { tag = n.slice(0, k).trim(); title = n.slice(k + 1).trim(); }
   }
+  if (!tag && n.toLowerCase().startsWith('treino ') && n.split(' ').length === 2) { tag = n; title = ''; }
   if (!tag && num) tag = 'Treino ' + num;
-  const tg = tag ? `<span class="tr-wtag">${esc(tag)}</span>` : '', hd = `<h4>${esc(title)}</h4>`;
+  const tg = tag ? `<span class="tr-wtag">${esc(tag)}</span>` : '', hd = title ? `<h4>${esc(title)}</h4>` : '';
   return part === 'tag' ? tg : part === 'title' ? hd : tg + hd;
 }
 
@@ -295,7 +296,7 @@ function vRoutine() {
   h += (r.workouts || []).map((w, wi) => {
     const ls = logsOf(r.rid, w.id);
     const st = ls.length ? `Executado ${ls.length} ${ls.length > 1 ? 'vezes' : 'vez'}, última execução em ${fmtDate(dayKey(ls[0].finishedAt))}` : 'Você ainda não realizou esse treino';
-    return `<div class="tr-box">${wHead(w.name)}${w.desc ? `<div style="font-size:12px;color:var(--gray)">${esc(w.desc)}</div>` : ''}
+    return `<div class="tr-box">${wHead(w.name, wi + 1)}${w.desc ? `<div style="font-size:12px;color:var(--gray)">${esc(w.desc)}</div>` : ''}
       <div class="tr-status">${st}</div>
       <div class="tr-row"><button class="tr-btn" data-act="evo" data-w="${wi}">Evolução</button><button class="tr-btn" data-act="fb" data-w="${wi}">Feedbacks</button></div>
       <button class="tr-btn solid tr-fin" data-act="openW" data-w="${wi}" style="margin-top:10px">Ver treino</button></div>`;
