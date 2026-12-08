@@ -118,7 +118,7 @@ const CSS = `
 .tr-bi-sub{font-size:11px;color:var(--gray);margin:0 6px 10px;padding-top:2px;}
 .tr-banner-go{padding:16px;}
 .tr-banner-go p{margin:10px 0 0;}
-.tr-btn.tr-start{width:100%;background:linear-gradient(180deg,#2ecc82,#17a35f);color:#fff;border:0;border-radius:10px;padding:17px 10px;font-size:13px;letter-spacing:.14em;box-shadow:0 6px 18px -8px rgba(23,163,95,.8);}
+.tr-btn.tr-start{width:100%;background:var(--gold-grad);color:#14100a;border:0;padding:17px 10px;font-size:13px;letter-spacing:.18em;font-weight:700;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);}
 .tr-ex-tags{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px;}
 .tr-ex-tags .tr-pill{margin:0;}
 .tr-tec{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
