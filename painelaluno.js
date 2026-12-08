@@ -19,7 +19,7 @@ const RPE = ['Muito leve', 'Leve', 'Moderada', 'Pouco intensa', 'Intensa', 'Muit
 const P = { u: null, plan: { routines: [], cardio: [] }, logs: [], notes: [], tab: 'menu', ri: -1, edit: null, showArch: false, loaded: false, wi: null, exOpen: {}, infoOpen: false, reorder: false, descOpen: false };
 if (!document.getElementById('pa-css')) {
   const st = document.createElement('style'); st.id = 'pa-css';
-  st.textContent = `.pv .tr-card,.pv .tr-box,.pv .tr-ex{--gold:#6b4a12;--gold-lt:#5a3f0e;--gray:#4a4234;--gray2:#6a6150}.pa-sub{font-size:12px;color:var(--gray);margin-top:4px;line-height:1.35}.pa-kv{font-size:13px;margin-top:10px}.pa-wc{cursor:pointer}.pa-wh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.pa-wr{display:flex;gap:6px;flex:none}.pa-wn{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gray);margin-bottom:2px}.pa-exec{font-size:11px;color:var(--gray);margin-top:6px}.pa-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}.pa-ttl{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px}.pa-ttl b{font-size:16px}.pa-ttl a{font-size:12px;color:var(--gold);cursor:pointer;letter-spacing:.06em}.pa-top{display:flex;align-items:center;gap:10px}.pa-sum{font-size:11px;color:var(--gray);margin-top:3px;line-height:1.3}.pa-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 6px}.pa-tiles .tr-btn{padding:12px 6px;font-size:11px;line-height:1.25;text-align:center}.tr-modal>h3{background:none!important;-webkit-text-fill-color:#E8CE92!important;color:#E8CE92!important;font-style:normal!important}`;
+  st.textContent = `.pa-sub{font-size:12px;color:var(--gray);margin-top:4px;line-height:1.35}.pa-kv{font-size:13px;margin-top:10px}.pa-wc{cursor:pointer}.pa-wh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.pa-wr{display:flex;gap:6px;flex:none}.pa-wn{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gray);margin-bottom:2px}.pa-exec{font-size:11px;color:var(--gray);margin-top:6px}.pa-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}.pa-ttl{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px}.pa-ttl b{font-size:16px}.pa-ttl a{font-size:12px;color:var(--gold);cursor:pointer;letter-spacing:.06em}.pa-top{display:flex;align-items:center;gap:10px}.pa-sum{font-size:11px;color:var(--gray);margin-top:3px;line-height:1.3}.pa-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 6px}.pa-tiles .tr-btn{padding:12px 6px;font-size:11px;line-height:1.25;text-align:center}.tr-modal>h3{background:none!important;-webkit-text-fill-color:#E8CE92!important;color:#E8CE92!important;font-style:normal!important}`;
   document.head.appendChild(st);
 }
 let ov = null;
@@ -313,11 +313,18 @@ function printRoutine() {
 }
 // "Visão do aluno": mostra a rotina do jeito que o aluno vê no app dele (rotina > treino > exercícios, com orientações)
 let PV = null;
+// copia as regras de estilo da tela do aluno (#screen-app) para a pré-visualização ficar igual ao que o aluno vê
+function pvCss() {
+  if (document.getElementById('pv-css')) return;
+  const collect = rules => { let out = ''; for (const r of rules) { try { if (r.type === 1 && r.selectorText && r.selectorText.includes('#screen-app')) out += r.cssText.split('#screen-app').join('#pv-root') + ' '; else if (r.type === 4 && r.cssRules) { const inner = collect(r.cssRules); if (inner) out += '@media ' + r.conditionText + '{' + inner + '} '; } } catch (e) {} } return out; };
+  let css = ''; for (const sh of document.styleSheets) { try { css += collect(sh.cssRules); } catch (e) {} }
+  const st = document.createElement('style'); st.id = 'pv-css'; st.textContent = css; document.head.appendChild(st);
+}
 function previewRoutine() {
   const r = cleanRoutine(P.edit);
   PV = { r, wi: (P.wi != null && r.workouts[P.wi]) ? P.wi : null };
   const o = document.createElement('div');
-  o.className = 'pv-ovl'; o.style.cssText = 'position:fixed;inset:0;z-index:8300;background:#000;overflow:auto';
+  pvCss(); o.id = 'pv-root'; o.className = 'pv-ovl'; o.style.cssText = 'position:fixed;inset:0;z-index:8300;background:#000;overflow:auto';
   o.innerHTML = `<div style="position:sticky;top:0;z-index:2;background:#0b0b0b;border-bottom:1px solid #3a3220;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#E8CE92">Visão do aluno · como ele vê</span><button class="tr-btn sm" data-pv="close">Fechar</button></div><div class="pv" style="max-width:480px;margin:0 auto;padding:16px 16px 70px"></div>`;
   document.body.appendChild(o);
   const draw = () => { $('.pv', o).innerHTML = PV.wi == null ? pvRoutine() : pvWorkout(); window.scrollTo(0, 0); o.scrollTop = 0; if (window.LBT && LBT.freezeIso) LBT.freezeIso(o); };
