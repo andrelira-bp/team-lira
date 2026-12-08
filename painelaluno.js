@@ -350,9 +350,9 @@ function pvRoutine() {
   const r = PV.r;
   let h = `<div class="lux-kicker">${esc([r.goal, r.level].filter(Boolean).join(' | ') || 'Rotina')}</div><div class="lux-title">${esc(r.name)}</div><p class="lux-sub">${fmtDate(r.validFrom)} – ${fmtDate(r.validTo)}</p>`;
   if (r.notes) h += `<div class="tr-box" data-pv="notes" style="cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)">Orientações gerais</span>${ic('chev-r')}</div></div>`;
-  h += (r.workouts || []).map((w, wi) => `<div class="tr-box"><h4>${esc(w.name)}</h4>${w.desc ? `<div style="font-size:12px;color:var(--gray)">${esc(w.desc)}</div>` : ''}
-      <div class="tr-status">Você ainda não realizou esse treino</div>
-      <button class="tr-btn solid tr-fin" data-pv="openW" data-w="${wi}" style="margin-top:10px">Ver treino</button></div>`).join('');
+  h += (r.workouts || []).map((w, wi) => `<div class="tr-box">${LBT().wHead(w.name, wi + 1)}${w.desc ? `<div style="font-size:12px;color:var(--gray)">${esc(w.desc)}</div>` : ''}
+      <div class="tr-status">Você ainda não realizou esse treino</div>${LBT().volResumo(w)}
+      <div class="tr-row tr-row3"><button class="tr-btn solid" data-pv="x">Evolução</button><button class="tr-btn" data-pv="x">Feedbacks</button><button class="tr-btn" data-pv="openW" data-w="${wi}">Abrir ›</button></div></div>`).join('');
   return h;
 }
 function pvWorkout() {

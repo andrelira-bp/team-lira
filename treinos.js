@@ -48,6 +48,8 @@ const CSS = `
 .tr-wtag{display:block;margin:-16px -16px 14px;padding:10px 16px;font-family:var(--head);font-style:normal;font-weight:800;font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:#14100a;background:var(--gold-grad);}
 .tr-status{font-size:11px;color:var(--gold);letter-spacing:.06em;margin:4px 0 12px;}
 .tr-row{display:flex;gap:8px;margin-top:8px;}
+.tr-row3 .tr-btn{flex:1;padding:13px 4px;white-space:nowrap;}
+.tr-vol{font-size:11px;color:var(--gray);line-height:1.5;margin:-4px 0 12px;}
 .tr-row>*{flex:1;}
 .tr-btn{padding:13px 10px;border:1px solid var(--gold-dim);background:transparent;color:var(--gold);font-family:var(--body);font-weight:600;font-size:10px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;text-align:center;}
 .tr-btn.solid{background:var(--gold-grad);color:#14100a;border:0;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);}
@@ -291,6 +293,19 @@ function vList() {
   return h;
 }
 
+function setsOf(s) {
+  s = String(s || '').trim().toLowerCase(); if (!s) return 0;
+  const m = s.match(/^(\d+)\s*x/); if (m) return +m[1];
+  if (/^\d+(\s*-\s*\d+){1,}$/.test(s)) return s.split('-').length;
+  return /^\d/.test(s) ? 1 : 0;
+}
+function volResumo(w) {
+  const by = {}; let tot = 0;
+  (w.exercises || []).forEach(x => { const n = setsOf(x.series); if (!n) return; tot += n; const g = GRUPOS[x.g] || x.g || 'Outros'; by[g] = (by[g] || 0) + n; });
+  const parts = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([g, n]) => `${esc(g)} ${n}`).join(' · ');
+  return tot ? `<div class="tr-vol">${tot} séries · ${(w.exercises || []).length} exercícios${parts ? '<br>' + parts : ''}</div>` : '';
+}
+
 function logsOf(rid, wid) { return S.logs.filter(l => l.rid === rid && l.wid === wid).sort((a, b) => b.finishedAt - a.finishedAt); }
 
 function vRoutine() {
@@ -304,9 +319,8 @@ function vRoutine() {
     const ls = logsOf(r.rid, w.id);
     const st = ls.length ? `Executado ${ls.length} ${ls.length > 1 ? 'vezes' : 'vez'}, última execução em ${fmtDate(dayKey(ls[0].finishedAt))}` : 'Você ainda não realizou esse treino';
     return `<div class="tr-box">${wHead(w.name, wi + 1)}${w.desc ? `<div style="font-size:12px;color:var(--gray)">${esc(w.desc)}</div>` : ''}
-      <div class="tr-status">${st}</div>
-      <div class="tr-row"><button class="tr-btn" data-act="evo" data-w="${wi}">Evolução</button><button class="tr-btn" data-act="fb" data-w="${wi}">Feedbacks</button></div>
-      <button class="tr-btn solid tr-fin" data-act="openW" data-w="${wi}" style="margin-top:10px">Ver treino</button></div>`;
+      <div class="tr-status">${st}</div>${volResumo(w)}
+      <div class="tr-row tr-row3"><button class="tr-btn solid" data-act="evo" data-w="${wi}">Evolução</button><button class="tr-btn" data-act="fb" data-w="${wi}">Feedbacks</button><button class="tr-btn" data-act="openW" data-w="${wi}">Abrir ›</button></div></div>`;
   }).join('');
   return h;
 }
@@ -744,4 +758,4 @@ async function resolveLog(id) {
   } catch (e) { LB().toast('Não foi possível salvar a resposta'); }
 }
 
-window.LBT = { wHead, student, admin, picker: pickerRender, gif, GRUPOS, TECNICAS, isIso, freezeIso, workoutHtml: (r, w) => workoutHtml(r, w, false) };
+window.LBT = { wHead, volResumo, student, admin, picker: pickerRender, gif, GRUPOS, TECNICAS, isIso, freezeIso, workoutHtml: (r, w) => workoutHtml(r, w, false) };
