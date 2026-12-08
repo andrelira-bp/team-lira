@@ -403,21 +403,26 @@ function restModal(name, secs) {
   $('#tr-rest-stop', o).onclick = () => { if (_rest) { clearInterval(_rest); _rest = null; } running = false; left = secs; n.textContent = mmss(left); go.textContent = 'Iniciar'; };
 }
 
+const hhmm = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+const MEDAL = '<div style="width:64px;height:64px;border-radius:50%;background:var(--gold-grad);display:flex;align-items:center;justify-content:center;margin:0 auto 12px"><svg viewBox="0 0 24 24" width="32" height="32" fill="#14100a"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg></div>';
 function finishModal() {
   const secs = (Date.now() - S.run.start) / 1000;
-  const o = modal(`<h3>Concluir treino</h3>
-    <div class="tr-box" style="margin-bottom:14px"><div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gray)">Tempo de treino</div><div class="tr-big" style="font-size:44px;margin:6px 0 0">${dur(secs)}</div></div>
+  const o = modal(`${MEDAL}<h3 style="text-align:center;padding-right:0;margin-bottom:2px">Parabéns!</h3><div style="text-align:center;font-size:13px;color:var(--gray);margin-bottom:14px">Você concluiu seu treino</div>
+    <div class="tr-box" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;font-size:13px;line-height:2"><b>Início:</b><span>${hhmm(S.run.start)}</span></div><div style="display:flex;justify-content:space-between;font-size:13px;line-height:2"><b>Fim:</b><span>${hhmm(Date.now())}</span></div><div style="display:flex;justify-content:space-between;font-size:13px;line-height:2"><b>Tempo de treino:</b><span>${dur(secs)}</span></div></div>
     <div class="tr-field"><label>O que você achou dessa atividade?</label><select id="tr-rpe"><option value="">Selecione</option>${RPE.map((x, i) => `<option value="${i}">${x}</option>`).join('')}</select></div>
     <div class="tr-field"><label>Deixe seu comentário aqui</label><textarea id="tr-cmt" placeholder="Seu comentário aqui"></textarea></div>
+    <div id="tr-rpe-err" style="display:none;color:#d9534f;font-size:12px;margin:-6px 0 12px">Escolha o que você achou da atividade para concluir.</div>
     <button class="tr-btn solid tr-fin" id="tr-ok">Concluir</button>`);
+  $('#tr-rpe', o).onchange = () => { $('#tr-rpe-err', o).style.display = 'none'; };
   $('#tr-ok', o).onclick = async () => {
+    if ($('#tr-rpe', o).value === '') { $('#tr-rpe-err', o).style.display = 'block'; $('#tr-rpe', o).focus(); return; }
     const btn = $('#tr-ok', o); btn.disabled = true; btn.textContent = 'Salvando...';
     const me = LB().me(), r = curR(), w = curW(), now = Date.now();
     const loads = {}; (w.exercises || []).forEach(ex => { loads[ex.id] = runLoad(ex); });
     const rp = $('#tr-rpe', o).value;
     const log = {
       uid: me.uid, name: me.name || '', rid: r.rid, rname: r.name, wid: w.id, wname: w.name,
-      startedAt: S.run.start, finishedAt: now, secs: Math.round(secs), rpe: rp === '' ? null : +rp,
+      startedAt: S.run.start, finishedAt: now, secs: Math.round(secs), rpe: +rp,
       comment: $('#tr-cmt', o).value.trim(), loads, done: Object.keys(S.run.done || {}).filter(k => S.run.done[k]),
       reply: '', resolved: false
     };
@@ -430,6 +435,7 @@ function finishModal() {
       if (window.LBSound) LBSound.play('win');
       const o2 = modal(`<h3>Parabéns!</h3><div style="text-align:center;font-size:14px;margin-bottom:6px">Você concluiu o seu treino.</div>
         <div class="tr-big" style="font-size:54px">${dur(secs)}</div>
+        <div style="text-align:center;font-size:12px;color:var(--gray);margin-bottom:6px">Início ${hhmm(log.startedAt)} · Fim ${hhmm(now)}</div>
         <div style="text-align:center;font-size:12px;color:var(--gray);margin-bottom:18px">${esc(w.name)} · ${fmtDate(dayKey(now))}</div>
         <button class="tr-btn solid tr-fin" data-x="1">Fechar</button>`, () => { S.view = 'routine'; renderStudent(); });
       return o2;
