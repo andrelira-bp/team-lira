@@ -70,14 +70,14 @@ const CSS = `
 .tr-wkh em{font-style:normal;font-family:var(--head);font-weight:800;font-size:38px;line-height:.9;background:linear-gradient(135deg,#8C6A2B,#C9A44C 50%,#8C6A2B);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
 .tr-wkh em b{font-size:16px;font-weight:700;opacity:.7;margin-left:2px;}
 .tr-wkbar{height:5px;border-radius:5px;background:rgba(120,100,60,.2);margin-bottom:14px;overflow:hidden;}
-.tr-wkbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#8C6A2B,#E8CE92,#C9A44C);box-shadow:0 0 10px rgba(201,164,76,.6);}
+.tr-wkbar i{display:block;height:100%;border-radius:5px;background:var(--gold-grad);box-shadow:0 0 10px rgba(201,164,76,.5);}
 #screen-app .tr-wk,.tr-wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:0;background:none!important;box-shadow:none!important;border:0!important;padding:0!important;}
 #screen-app .tr-wk>div,.tr-wk>div{background:rgba(20,16,10,.04)!important;border:1px solid rgba(120,100,60,.25)!important;border-radius:14px;padding:12px 0 11px;text-align:center;color:#7a6a45!important;box-shadow:none!important;}
 .tr-wk u{display:block;text-decoration:none;font-size:10px;letter-spacing:.1em;font-weight:700;margin-bottom:9px;}
 .tr-wk b{display:block;font-family:var(--head);font-size:20px;font-weight:700;line-height:1.1;margin:3px 0 7px;}
 .tr-wk i{display:block;width:20px;height:20px;margin:0 auto;border-radius:50%;border:1.5px solid rgba(120,100,60,.4);position:relative;box-sizing:border-box;}
-#screen-app .tr-wk>div.on{background:linear-gradient(160deg,#A8863A,#E8CE92 55%,#B8943F)!important;border-color:#8C6A2B!important;color:#14100a!important;box-shadow:0 8px 16px -8px rgba(140,106,43,.9),inset 0 1px 0 rgba(255,255,255,.5)!important;}
-.tr-wk .on i{background:#14100a;border-color:#14100a;}
+#screen-app .tr-wk>div.on{background:var(--gold-grad)!important;border-color:var(--gold)!important;color:#14100a!important;box-shadow:0 6px 14px -6px rgba(168,134,58,.8)!important;}
+.tr-wk .on i{background:rgba(20,16,10,.88);border-color:transparent;}
 .tr-wk .on i::after{content:"";width:5px;height:9px;border:solid #E8CE92;border-width:0 2px 2px 0;transform:rotate(45deg);position:absolute;top:2px;left:6px;}
 #screen-app .tr-wk>div.now{border:1.5px solid #8C6A2B!important;color:#14100a!important;}
 .tr-wk .now:not(.on) i{border-color:#8C6A2B;background:radial-gradient(circle,#C9A44C 0 3px,transparent 4px);}
