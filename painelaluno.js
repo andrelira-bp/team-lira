@@ -19,7 +19,7 @@ const RPE = ['Muito leve', 'Leve', 'Moderada', 'Pouco intensa', 'Intensa', 'Muit
 const P = { u: null, plan: { routines: [], cardio: [] }, logs: [], notes: [], tab: 'menu', ri: -1, edit: null, showArch: false, loaded: false, wi: null, exOpen: {}, infoOpen: false, reorder: false, descOpen: false };
 if (!document.getElementById('pa-css')) {
   const st = document.createElement('style'); st.id = 'pa-css';
-  st.textContent = `.pa-sub{font-size:12px;color:var(--gray);margin-top:4px;line-height:1.35}.pa-kv{font-size:13px;margin-top:10px}.pa-wc{cursor:pointer}.pa-wh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.pa-wr{display:flex;gap:6px;flex:none}.pa-wn{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gray);margin-bottom:2px}.pa-exec{font-size:11px;color:var(--gray);margin-top:6px}.pa-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}.pa-ttl{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px}.pa-ttl b{font-size:16px}.pa-ttl a{font-size:12px;color:var(--gold);cursor:pointer;letter-spacing:.06em}.pa-top{display:flex;align-items:center;gap:10px}.pa-sum{font-size:11px;color:var(--gray);margin-top:3px;line-height:1.3}.pa-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 6px}.pa-tiles .tr-btn{padding:12px 6px;font-size:11px;line-height:1.25;text-align:center}.tr-modal>h3{background:none!important;-webkit-text-fill-color:#E8CE92!important;color:#E8CE92!important;font-style:normal!important}`;
+  st.textContent = `.pv .tr-card,.pv .tr-box,.pv .tr-ex{--gold:#6b4a12;--gold-lt:#5a3f0e;--gray:#4a4234;--gray2:#6a6150}.pa-sub{font-size:12px;color:var(--gray);margin-top:4px;line-height:1.35}.pa-kv{font-size:13px;margin-top:10px}.pa-wc{cursor:pointer}.pa-wh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.pa-wr{display:flex;gap:6px;flex:none}.pa-wn{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gray);margin-bottom:2px}.pa-exec{font-size:11px;color:var(--gray);margin-top:6px}.pa-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}.pa-ttl{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px}.pa-ttl b{font-size:16px}.pa-ttl a{font-size:12px;color:var(--gold);cursor:pointer;letter-spacing:.06em}.pa-top{display:flex;align-items:center;gap:10px}.pa-sum{font-size:11px;color:var(--gray);margin-top:3px;line-height:1.3}.pa-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 6px}.pa-tiles .tr-btn{padding:12px 6px;font-size:11px;line-height:1.25;text-align:center}.tr-modal>h3{background:none!important;-webkit-text-fill-color:#E8CE92!important;color:#E8CE92!important;font-style:normal!important}`;
   document.head.appendChild(st);
 }
 let ov = null;
@@ -311,9 +311,66 @@ function printRoutine() {
   const win = window.open('', '_blank'); if (!win) return LB().toast('O navegador bloqueou a janela. Permita pop-ups para baixar.');
   win.document.write(html); win.document.close(); setTimeout(() => win.print(), 400);
 }
+// "Visão do aluno": mostra a rotina do jeito que o aluno vê no app dele (rotina > treino > exercícios, com orientações)
+let PV = null;
 function previewRoutine() {
   const r = cleanRoutine(P.edit);
-  pop(`<h3>Visão do aluno</h3><div style="font-size:12px;color:var(--gray);margin-bottom:10px">${esc(r.name)}</div>` + r.workouts.map(w => `<div class="tr-box"><b>${esc(w.name)}</b>${w.exercises.map(x => `<div style="display:flex;gap:10px;align-items:center;margin-top:10px"><img src="${LBT().gif(x.id)}" style="width:64px;height:64px;object-fit:cover;border-radius:8px" alt=""><div><div style="font-size:13px">${esc(x.n)}</div><div style="font-size:11px;color:var(--gray)">${esc(x.series)}${x.carga ? ' · ' + esc(x.carga) : ''}${x.descanso ? ' · ' + x.descanso + 's' : ''}</div></div></div>`).join('')}</div>`).join(''));
+  PV = { r, wi: (P.wi != null && r.workouts[P.wi]) ? P.wi : null };
+  const o = document.createElement('div');
+  o.className = 'pv-ovl'; o.style.cssText = 'position:fixed;inset:0;z-index:8300;background:#000;overflow:auto';
+  o.innerHTML = `<div style="position:sticky;top:0;z-index:2;background:#0b0b0b;border-bottom:1px solid #3a3220;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#E8CE92">Visão do aluno · como ele vê</span><button class="tr-btn sm" data-pv="close">Fechar</button></div><div class="pv" style="max-width:480px;margin:0 auto;padding:16px 16px 70px"></div>`;
+  document.body.appendChild(o);
+  const draw = () => { $('.pv', o).innerHTML = PV.wi == null ? pvRoutine() : pvWorkout(); window.scrollTo(0, 0); o.scrollTop = 0; if (window.LBT && LBT.freezeIso) LBT.freezeIso(o); };
+  o.addEventListener('click', e => {
+    const a = e.target.closest('[data-pv]'); if (!a) return;
+    const act = a.dataset.pv;
+    if (act === 'close') return o.remove();
+    if (act === 'toRoutine') { PV.wi = null; return draw(); }
+    if (act === 'openW') { PV.wi = +a.dataset.w; return draw(); }
+    if (act === 'notes') return pop(`<h3>Orientações gerais</h3><div style="font-size:13px;line-height:1.7;white-space:pre-wrap;color:#d9d0bd">${esc(PV.r.notes)}</div>`);
+    if (act === 'gif') {
+      const ex = PV.r.workouts[PV.wi].exercises[+a.dataset.i], iso = pvIso(ex);
+      const m = pop(`<h3>${esc(ex.n)}</h3><img class="big" src="${LBT().gif(ex.id)}" alt="${esc(ex.n)}" ${iso ? 'data-iso="1"' : ''}>${iso ? '<div class="tr-iso-tag" style="margin-top:10px">Isometria: mantenha a posição, sem se mover</div>' : ''}`);
+      if (iso && LBT.freezeIso) LBT.freezeIso(m);
+    }
+  });
+  draw();
+}
+const pvIso = ex => (window.LBT && LBT.isIso) ? LBT.isIso(ex) : (ex.tec || []).includes('Isometria');
+function pvRoutine() {
+  const r = PV.r;
+  let h = `<div class="lux-kicker">${esc([r.goal, r.level].filter(Boolean).join(' | ') || 'Rotina')}</div><div class="lux-title">${esc(r.name)}</div><p class="lux-sub">${fmtDate(r.validFrom)} – ${fmtDate(r.validTo)}</p>`;
+  if (r.notes) h += `<div class="tr-box" data-pv="notes" style="cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)">Orientações gerais</span>${ic('chev-r')}</div></div>`;
+  h += (r.workouts || []).map((w, wi) => `<div class="tr-box"><h4>${esc(w.name)}</h4>${w.desc ? `<div style="font-size:12px;color:var(--gray)">${esc(w.desc)}</div>` : ''}
+      <div class="tr-status">Você ainda não realizou esse treino</div>
+      <button class="tr-btn solid tr-fin" data-pv="openW" data-w="${wi}" style="margin-top:10px">Ver treino</button></div>`).join('');
+  return h;
+}
+function pvWorkout() {
+  const r = PV.r, w = r.workouts[PV.wi], exs = w.exercises || [];
+  let h = `<div class="back-link" data-pv="toRoutine">${ic('chev-l')}Rotina</div><div class="lux-kicker">${esc(r.name)}</div><div class="lux-title">${esc(w.name)}</div>`;
+  if (w.desc) h += `<p class="lux-sub">${esc(w.desc)}</p>`;
+  h += `<div class="tr-banner"><p>Você está no modo visualização.<br>Toque em INICIAR para começar seu treino.</p><button class="tr-btn solid" style="width:100%;opacity:.55" disabled>Iniciar</button></div>`;
+  const card = (ex, i) => {
+    const tags = [...(ex.tec || []), ...(ex.cad ? ['Cadência ' + ex.cad] : [])];
+    return `<div class="tr-ex"><div class="tr-ex-body"><div class="tr-ex-name">${esc(ex.n)}</div>
+        ${tags.length ? `<div class="tr-ex-tags">${tags.map(t => `<span class="tr-pill">${esc(t)}</span>`).join('')}</div>` : ''}
+        ${pvIso(ex) ? '<div class="tr-iso-tag">Isometria: mantenha a posição, sem se mover</div>' : ''}
+        <div class="tr-ex-meta">Séries: ${esc(ex.series || '—')}</div>
+        <div class="tr-ex-meta">Carga: ${esc(ex.carga || '—')}</div>
+        ${ex.descanso ? `<div class="tr-ex-meta"><a style="margin-left:0">Intervalo: ${esc(ex.descanso)}s</a></div>` : ''}
+        ${ex.notas ? `<div class="tr-ex-note">${esc(ex.notas)}</div>` : ''}${ex.alt ? `<div class="tr-ex-note" style="margin-top:6px">Alternativo: <b>${esc(ex.alt.n)}</b></div>` : ''}</div>
+      <img class="tr-gif" src="${LBT().gif(ex.id)}" loading="lazy" alt="${esc(ex.n)}" data-pv="gif" data-i="${i}" ${pvIso(ex) ? 'data-iso="1"' : ''}></div>`;
+  };
+  for (let i = 0; i < exs.length; i++) {
+    if (exs[i].bi && i < exs.length - 1) {
+      let j = i; const blk = [];
+      while (j < exs.length) { blk.push(card(exs[j], j)); if (!exs[j].bi || j === exs.length - 1) break; j++; }
+      h += `<div class="tr-bi"><div class="tr-bi-tag">${blk.length === 2 ? 'Bi-set' : blk.length === 3 ? 'Tri-set' : 'Série combinada · ' + blk.length + ' exercícios'}</div>${blk.join('')}</div>`;
+      i = j;
+    } else h += card(exs[i], i);
+  }
+  return h;
 }
 
 async function fromLibrary() {

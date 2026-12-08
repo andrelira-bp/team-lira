@@ -687,4 +687,4 @@ async function resolveLog(id) {
   } catch (e) { LB().toast('Não foi possível salvar a resposta'); }
 }
 
-window.LBT = { student, admin, picker: pickerRender, gif, GRUPOS, TECNICAS };
+window.LBT = { student, admin, picker: pickerRender, gif, GRUPOS, TECNICAS, isIso, freezeIso };
