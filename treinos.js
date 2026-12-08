@@ -49,6 +49,7 @@ const CSS = `
 .tr-status{font-size:11px;color:var(--gold);letter-spacing:.06em;margin:4px 0 12px;}
 .tr-row{display:flex;gap:8px;margin-top:8px;}
 .tr-row3 .tr-btn{flex:1;padding:13px 4px;white-space:nowrap;}
+#screen-app .tr-row3 .tr-btn.solid,#pv-root .tr-row3 .tr-btn.solid{background:linear-gradient(135deg,#8C6A2B,#E8CE92 50%,#A8863A)!important;color:#14100a!important;border:0!important;clip-path:none!important;}
 .tr-vol{font-size:11px;color:var(--gray);line-height:1.5;margin:-4px 0 12px;}
 .tr-row>*{flex:1;}
 .tr-btn{padding:13px 10px;border:1px solid var(--gold-dim);background:transparent;color:var(--gold);font-family:var(--body);font-weight:600;font-size:10px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;text-align:center;}
