@@ -9,6 +9,14 @@
   const L = () => (typeof currentLang !== 'undefined' ? currentLang : (localStorage.getItem('tl_lang') || 'pt'));
   const idx = () => (L() === 'en' ? 0 : 1);
 
+  // ---------------- esqueci minha senha ----------------
+  add('Esqueci minha senha', 'Forgot my password', 'Olvidé mi contraseña');
+  add('Digite seu e-mail no campo acima e toque em "Esqueci minha senha" de novo.', 'Type your email in the field above and tap "Forgot my password" again.', 'Escribe tu correo en el campo de arriba y toca "Olvidé mi contraseña" otra vez.');
+  add('Se esse e-mail estiver cadastrado, enviamos o link para criar uma nova senha. Confira também a caixa de spam.', 'If this email is registered, we sent you a link to create a new password. Also check your spam folder.', 'Si este correo está registrado, enviamos un enlace para crear una nueva contraseña. Revisa también la carpeta de spam.');
+  add('Esse e-mail não parece válido. Confira e tente de novo.', 'This email does not look valid. Check it and try again.', 'Este correo no parece válido. Revísalo e inténtalo de nuevo.');
+  add('Muitas tentativas. Aguarde alguns minutos e tente de novo.', 'Too many attempts. Wait a few minutes and try again.', 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.');
+  add('Não foi possível enviar agora. Tente de novo ou peça ao professor para redefinir.', 'Could not send right now. Try again or ask your coach to reset it.', 'No se pudo enviar ahora. Inténtalo de nuevo o pide a tu entrenador que la restablezca.');
+
   // ---------------- navegação, início, geral ----------------
   [
     ['Sair', 'Log out', 'Salir'], ['Comunidade', 'Community', 'Comunidad'], ['Treinos', 'Workouts', 'Entrenos'], ['Treino', 'Workout', 'Entreno'],
