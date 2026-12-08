@@ -3636,7 +3636,8 @@ async function openStudentModal(uid) {
     + '<button onclick="waAv(\'cobrar\')" class="btn-gold wa" style="flex:1;min-width:150px;padding:11px;font-size:13px">Cobrar feedback da semana</button>'
     + '<button onclick="waAv(\'analisado\')" class="btn-gold wa" style="flex:1;min-width:150px;padding:11px;font-size:13px">Feedback analisado</button>'
     + '<button onclick="waAv(\'idle\')" class="btn-gold wa" style="flex:1;min-width:150px;padding:11px;font-size:13px">Aluno parado</button></div>'
-    + '<button onclick="LBF.ficha(window.modalUser())" class="btn-gold" style="width:100%;margin-top:8px;padding:13px">Ficha completa (anamnese, avaliações, fotos, metas)</button>';
+    + '<button onclick="LBF.ficha(window.modalUser())" class="btn-gold" style="width:100%;margin-top:8px;padding:13px">Ficha completa (anamnese, avaliações, fotos, metas)</button>'
+    + '<button onclick="resetSenha()" class="btn-gold" style="width:100%;margin-top:8px;padding:13px">Redefinir senha do aluno</button>';
 
   // Show/hide approve button based on status
   const approveBtn = document.getElementById('modal-approve-btn');
@@ -4342,6 +4343,64 @@ async function waAv(kind, lbl, inputId){
   LBX.waAviso(u, kind, lbl, d);
 }
 window.waAv = waAv;
+// redefinir a senha do aluno: o servidor confere que quem pede é o professor e troca a senha
+const RESET_URL = 'https://us-central1-team-lira.cloudfunctions.net/resetStudentPassword';
+function resetSenha(){
+  const u = currentModalUser; if(!u) return;
+  const nome = (u.name||'').split(' ')[0];
+  const old = document.getElementById('lb-reset'); if(old) old.remove();
+  const o = document.createElement('div'); o.id = 'lb-reset';
+  o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:18px';
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#161616;border:1px solid var(--gold);border-radius:14px;padding:20px;width:100%;max-width:380px;color:#fff;font-family:inherit';
+  o.appendChild(box); document.body.appendChild(o);
+  const close = () => o.remove();
+  const mk = (tag, css, txt) => { const e = document.createElement(tag); e.style.cssText = css; if(txt) e.textContent = txt; return e; };
+  const btn = (txt, fn, gold) => { const b = mk('button', 'flex:1;padding:12px;border-radius:10px;font-size:13px;cursor:pointer;' + (gold ? 'background:var(--gold);color:#000;border:0;font-weight:700' : 'background:transparent;color:var(--gold);border:1px solid var(--gold)'), txt); b.onclick = fn; return b; };
+  const ask = () => {
+    box.innerHTML = '';
+    box.appendChild(mk('div', 'font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)', 'Redefinir senha'));
+    box.appendChild(mk('div', 'font-size:16px;font-weight:700;margin-top:6px', u.name || ''));
+    box.appendChild(mk('div', 'font-size:12px;color:#999;margin-top:2px', u.email || ''));
+    box.appendChild(mk('div', 'font-size:13px;color:#ccc;margin-top:14px;line-height:1.4', 'Crie uma senha nova para ' + nome + ' ou deixe em branco para gerar uma senha temporária. Quem estiver logado com a senha antiga será desconectado.'));
+    const inp = mk('input', 'width:100%;box-sizing:border-box;margin-top:12px;padding:12px;border-radius:10px;border:1px solid #444;background:#0c0c0c;color:#fff;font-size:15px');
+    inp.placeholder = 'Nova senha (mín. 6) ou em branco'; inp.autocomplete = 'off'; box.appendChild(inp);
+    const err = mk('div', 'color:#e53935;font-size:12px;margin-top:8px;min-height:14px'); box.appendChild(err);
+    const row = mk('div', 'display:flex;gap:8px;margin-top:10px'); box.appendChild(row);
+    row.appendChild(btn('Cancelar', close, false));
+    const go = btn('Redefinir', async () => {
+      const pw = inp.value.trim();
+      if(pw && pw.length < 6){ err.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
+      go.disabled = true; go.textContent = 'Redefinindo...'; err.textContent = '';
+      try{
+        const tk = await auth.currentUser.getIdToken();
+        const r = await fetch(RESET_URL, { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + tk }, body: JSON.stringify({ uid: u.uid, password: pw || undefined }) });
+        const j = await r.json().catch(() => ({}));
+        if(!r.ok || !j.password) throw new Error(j.error || ('erro ' + r.status));
+        done(j.password);
+      }catch(e){ go.disabled = false; go.textContent = 'Redefinir'; err.textContent = 'Não foi possível redefinir (' + (e.message||e) + ').'; }
+    }, true);
+    row.appendChild(go);
+    setTimeout(() => inp.focus(), 50);
+  };
+  const done = pw => {
+    box.innerHTML = '';
+    box.appendChild(mk('div', 'font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#4caf50', 'Senha redefinida'));
+    box.appendChild(mk('div', 'font-size:13px;color:#ccc;margin-top:8px', 'Nova senha de ' + nome + ':'));
+    box.appendChild(mk('div', 'font-size:26px;font-weight:700;letter-spacing:.08em;color:var(--gold);text-align:center;margin:12px 0;user-select:all;word-break:break-all', pw));
+    box.appendChild(mk('div', 'font-size:12px;color:#999;line-height:1.4', 'Anote ou envie agora: por segurança, ela não fica salva em nenhum lugar. O aluno pode trocar depois no perfil dele.'));
+    const row = mk('div', 'display:flex;gap:8px;margin-top:14px;flex-wrap:wrap'); box.appendChild(row);
+    row.appendChild(btn('Copiar', async () => { try{ await navigator.clipboard.writeText(pw); showToast('Senha copiada'); }catch(e){ showToast('Selecione e copie a senha'); } }, false));
+    const wa = btn('Enviar no WhatsApp', () => {
+      if(!window.LBX) return;
+      LBX.waOpen(u, 'Olá ' + nome + '! Sua senha do app L Body foi redefinida.\n\nE-mail: ' + (u.email||'') + '\nSenha: ' + pw + '\n\nDepois de entrar, você pode trocar a senha no seu perfil.');
+    }, true);
+    row.appendChild(wa);
+    row.appendChild(btn('Fechar', close, false));
+  };
+  ask();
+}
+window.resetSenha = resetSenha;
 window.savePlanEnd = savePlanEnd; window.renderExpiry = renderExpiry;
 
 // ===== ABRIR DIRETO: toque no push leva o aluno para a tela certa =====
