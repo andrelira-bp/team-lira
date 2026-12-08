@@ -329,8 +329,10 @@ function previewRoutine() {
   document.body.appendChild(o);
   const draw = () => { $('.pv', o).innerHTML = PV.wi == null ? pvRoutine() : pvWorkout(); window.scrollTo(0, 0); o.scrollTop = 0; if (window.LBT && LBT.freezeIso) LBT.freezeIso(o); };
   o.addEventListener('click', e => {
-    const a = e.target.closest('[data-pv]'); if (!a) return;
-    const act = a.dataset.pv;
+    const a = e.target.closest('[data-pv],[data-act]'); if (!a) return;
+    const act = a.dataset.pv || ({ toRoutine: 'toRoutine', gif: 'gif', start: 'start', rest: 'rest' })[a.dataset.act]; if (!act) return;
+    if (act === 'start') return LB().toast('Na tela do aluno, aqui o treino é iniciado.');
+    if (act === 'rest') return;
     if (act === 'close') return o.remove();
     if (act === 'toRoutine') { PV.wi = null; return draw(); }
     if (act === 'openW') { PV.wi = +a.dataset.w; return draw(); }
@@ -354,30 +356,7 @@ function pvRoutine() {
   return h;
 }
 function pvWorkout() {
-  const r = PV.r, w = r.workouts[PV.wi], exs = w.exercises || [];
-  let h = `<div class="back-link" data-pv="toRoutine">${ic('chev-l')}Rotina</div><div class="lux-kicker">${esc(r.name)}</div><div class="lux-title">${esc(w.name)}</div>`;
-  if (w.desc) h += `<p class="lux-sub">${esc(w.desc)}</p>`;
-  h += `<div class="tr-banner"><p>Você está no modo visualização.<br>Toque em INICIAR para começar seu treino.</p><button class="tr-btn solid" style="width:100%;opacity:.55" disabled>Iniciar</button></div>`;
-  const card = (ex, i) => {
-    const tags = [...(ex.tec || []), ...(ex.cad ? ['Cadência ' + ex.cad] : [])];
-    return `<div class="tr-ex"><div class="tr-ex-body"><div class="tr-ex-name">${esc(ex.n)}</div>
-        ${tags.length ? `<div class="tr-ex-tags">${tags.map(t => `<span class="tr-pill">${esc(t)}</span>`).join('')}</div>` : ''}
-        ${pvIso(ex) ? '<div class="tr-iso-tag">Isometria: mantenha a posição, sem se mover</div>' : ''}
-        <div class="tr-ex-meta">Séries: ${esc(ex.series || '—')}</div>
-        <div class="tr-ex-meta">Carga: ${esc(ex.carga || '—')}</div>
-        ${ex.descanso ? `<div class="tr-ex-meta"><a style="margin-left:0">Intervalo: ${esc(ex.descanso)}s</a></div>` : ''}
-        ${ex.notas ? `<div class="tr-ex-note">${esc(ex.notas)}</div>` : ''}${ex.alt ? `<div class="tr-ex-note" style="margin-top:6px">Alternativo: <b>${esc(ex.alt.n)}</b></div>` : ''}</div>
-      <img class="tr-gif" src="${LBT().gif(ex.id)}" loading="lazy" alt="${esc(ex.n)}" data-pv="gif" data-i="${i}" ${pvIso(ex) ? 'data-iso="1"' : ''}></div>`;
-  };
-  for (let i = 0; i < exs.length; i++) {
-    if (exs[i].bi && i < exs.length - 1) {
-      let j = i; const blk = [];
-      while (j < exs.length) { blk.push(card(exs[j], j)); if (!exs[j].bi || j === exs.length - 1) break; j++; }
-      h += `<div class="tr-bi"><div class="tr-bi-tag">${blk.length === 2 ? 'Bi-set' : blk.length === 3 ? 'Tri-set' : 'Série combinada · ' + blk.length + ' exercícios'}</div>${blk.join('')}</div>`;
-      i = j;
-    } else h += card(exs[i], i);
-  }
-  return h;
+  return LBT().workoutHtml(PV.r, PV.r.workouts[PV.wi]);
 }
 
 async function fromLibrary() {

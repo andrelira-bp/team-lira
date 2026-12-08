@@ -66,7 +66,7 @@ const CSS = `
 .tr-ex-meta{font-size:12px;color:var(--gray);line-height:1.6;}
 .tr-ex-meta a{color:var(--gold);cursor:pointer;text-decoration:underline;margin-left:4px;}
 .tr-ex-note{font-size:12px;color:#cfc6b2;margin-top:6px;padding:8px 10px;border-left:2px solid var(--gold-dim);white-space:pre-wrap;}
-.tr-gif{width:96px;height:96px;object-fit:cover;background:#fff;flex-shrink:0;cursor:pointer;border:1px solid var(--line);}
+.tr-gif{width:118px;height:118px;border-radius:12px;object-fit:cover;background:#fff;flex-shrink:0;cursor:pointer;border:1px solid var(--line);}
 .tr-fin{width:100%;margin-top:6px;}
 .tr-ovl{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:7000;display:flex;align-items:center;justify-content:center;padding:16px;}
 .tr-modal{background:#0c0b09;border:1px solid var(--gold-dim);border-top:2px solid var(--gold);width:100%;max-width:420px;max-height:90vh;overflow:auto;padding:22px;position:relative;}
@@ -107,10 +107,18 @@ const CSS = `
 .tr-table th{font-size:10px;letter-spacing:.2em;color:var(--gold);text-transform:uppercase;font-weight:500;}
 .tr-section-title{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin:16px 0 10px;display:flex;align-items:center;gap:12px;}
 .tr-section-title::before{content:"";width:28px;height:1px;background:var(--gold);}
-.tr-bi{position:relative;border:1px solid var(--gold);border-radius:18px;padding:30px 8px 4px;margin-bottom:14px;background:linear-gradient(160deg,rgba(201,164,92,.10),transparent 70%);}
+.tr-bi{position:relative;border:1px solid var(--gold);border-radius:18px;padding:28px 8px 4px;margin-bottom:14px;background:linear-gradient(160deg,rgba(201,164,92,.10),transparent 70%);}
 .tr-bi .tr-ex{margin-bottom:8px;}
 .tr-bi-tag{position:absolute;top:8px;left:14px;font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold-lt);font-weight:600;}
-.tr-bi-tag::after{content:"  · faça os exercícios em sequência e descanse só ao final";letter-spacing:.06em;text-transform:none;color:var(--gray);font-weight:400;}
+.tr-ex-meta b{font-weight:700;}
+.tr-ex-inst{font-size:13px;line-height:1.45;margin-top:8px;}
+.tr-ex-inst b{display:block;font-weight:700;}
+.tr-ex-inst span{display:block;white-space:pre-wrap;}
+.tr-let{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--gold-grad);color:#14100a;font-size:11px;font-weight:700;margin-right:8px;vertical-align:1px;}
+.tr-bi-sub{font-size:11px;color:var(--gray);margin:0 6px 10px;padding-top:2px;}
+.tr-banner-go{padding:16px;}
+.tr-banner-go p{margin:10px 0 0;}
+.tr-btn.tr-start{width:100%;background:linear-gradient(180deg,#2ecc82,#17a35f);color:#fff;border:0;border-radius:10px;padding:17px 10px;font-size:13px;letter-spacing:.14em;box-shadow:0 6px 18px -8px rgba(23,163,95,.8);}
 .tr-ex-tags{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px;}
 .tr-ex-tags .tr-pill{margin:0;}
 .tr-tec{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
@@ -267,25 +275,27 @@ function runLoad(ex) { return (S.run && S.run.loads && S.run.loads[ex.id] != nul
 
 function vWorkout() {
   const r = curR(), w = curW();
-  const running = S.run && S.run.key === r.rid + '|' + w.id;
+  return workoutHtml(r, w, !!(S.run && S.run.key === r.rid + '|' + w.id));
+}
+function workoutHtml(r, w, running) {
   let h = `<div class="back-link" data-act="${running ? 'noop' : 'toRoutine'}">${running ? '' : ic('chev-l') + 'Rotina'}</div>
     <div class="lux-kicker">${esc(r.name)}</div><div class="lux-title">${esc(w.name)}</div>`;
   if (w.desc) h += `<p class="lux-sub">${esc(w.desc)}</p>`;
   if (running) h += `<div class="tr-timer" id="tr-timer">${dur((Date.now() - S.run.start) / 1000)}</div>`;
-  else h += `<div class="tr-banner"><p>Você está no modo visualização.<br>Toque em INICIAR para começar seu treino.</p><button class="tr-btn solid" data-act="start" style="width:100%">Iniciar</button></div>`;
+  else h += `<div class="tr-banner tr-banner-go"><button class="tr-btn tr-start" data-act="start">Iniciar treino</button><p>Você está no modo visualização.<br>Aperte INICIAR para começar o treino.</p></div>`;
   const exs = w.exercises || [];
-  const card = (ex, i) => {
+  const card = (ex, i, letter) => {
     const done = running && S.run.done && S.run.done[ex.id];
     const tags = [...(ex.tec || []), ...(ex.cad ? ['Cadência ' + ex.cad] : [])];
     return `<div class="tr-ex ${done ? 'done' : ''}">
       ${running ? `<button class="tr-chk" data-act="chk" data-i="${i}" aria-label="Marcar como feito"></button>` : ''}
-      <div class="tr-ex-body"><div class="tr-ex-name">${esc(ex.n)}</div>
+      <div class="tr-ex-body"><div class="tr-ex-name">${letter ? `<span class="tr-let">${letter}</span>` : ''}${esc(ex.n)}</div>
         ${tags.length ? `<div class="tr-ex-tags">${tags.map(t => `<span class="tr-pill">${esc(t)}</span>`).join('')}</div>` : ''}
         ${isIso(ex) ? '<div class="tr-iso-tag">Isometria: mantenha a posição, sem se mover</div>' : ''}
-        <div class="tr-ex-meta">Séries: ${esc(ex.series || '—')}</div>
-        <div class="tr-ex-meta">Carga: ${esc(runLoad(ex))}${running ? `<a data-act="load" data-i="${i}">Editar</a>` : ''}</div>
-        ${ex.descanso ? `<div class="tr-ex-meta"><a data-act="rest" data-i="${i}" style="margin-left:0">Intervalo: ${esc(ex.descanso)}s</a></div>` : ''}
-        ${ex.notas ? `<div class="tr-ex-note">${esc(ex.notas)}</div>` : ''}${ex.alt ? `<div class="tr-ex-note" style="margin-top:6px">Alternativo: <b>${esc(ex.alt.n)}</b></div>` : ''}</div>
+        <div class="tr-ex-meta"><b>Séries:</b> ${esc(ex.series || '—')}</div>
+        <div class="tr-ex-meta"><b>Carga:</b> ${esc(runLoad(ex))}${running ? `<a data-act="load" data-i="${i}">Editar</a>` : ''}</div>
+        ${ex.descanso ? `<div class="tr-ex-meta"><b>Intervalo:</b> <a data-act="rest" data-i="${i}" style="margin-left:0">${esc(ex.descanso)}s</a></div>` : ''}
+        ${ex.notas ? `<div class="tr-ex-inst"><b>Instruções:</b><span>${esc(ex.notas)}</span></div>` : ''}${ex.alt ? `<div class="tr-ex-inst"><b>Alternativo:</b><span>${esc(ex.alt.n)}</span></div>` : ''}</div>
       <img class="tr-gif" src="${gif(ex.id)}" loading="lazy" alt="${esc(ex.n)}" data-act="gif" data-i="${i}" ${isIso(ex) ? 'data-iso="1"' : ''}>
     </div>`;
   };
@@ -293,8 +303,8 @@ function vWorkout() {
   for (let i = 0; i < exs.length; i++) {
     if (exs[i].bi && i < exs.length - 1) {
       let j = i; const blk = [];
-      while (j < exs.length) { blk.push(card(exs[j], j)); if (!exs[j].bi || j === exs.length - 1) break; j++; }
-      h += `<div class="tr-bi"><div class="tr-bi-tag">${blk.length === 2 ? 'Bi-set' : blk.length === 3 ? 'Tri-set' : 'Série combinada · ' + blk.length + ' exercícios'}</div>${blk.join('')}</div>`;
+      while (j < exs.length) { blk.push(card(exs[j], j, String.fromCharCode(65 + blk.length))); if (!exs[j].bi || j === exs.length - 1) break; j++; }
+      h += `<div class="tr-bi"><div class="tr-bi-tag">Exercícios combinados</div><div class="tr-bi-sub">Alterne esses exercícios, descanse só ao final de cada rodada</div>${blk.join('')}</div>`;
       i = j;
     } else h += card(exs[i], i);
   }
@@ -687,4 +697,4 @@ async function resolveLog(id) {
   } catch (e) { LB().toast('Não foi possível salvar a resposta'); }
 }
 
-window.LBT = { student, admin, picker: pickerRender, gif, GRUPOS, TECNICAS, isIso, freezeIso };
+window.LBT = { student, admin, picker: pickerRender, gif, GRUPOS, TECNICAS, isIso, freezeIso, workoutHtml: (r, w) => workoutHtml(r, w, false) };
