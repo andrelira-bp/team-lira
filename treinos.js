@@ -72,8 +72,8 @@ const CSS = `
 .tr-wkbar{height:5px;border-radius:5px;background:rgba(120,100,60,.2);margin-bottom:14px;overflow:hidden;}
 .tr-wkbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#8C6A2B,#E8CE92,#C9A44C);box-shadow:0 0 10px rgba(201,164,76,.6);}
 #screen-app .tr-wk,.tr-wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:0;background:none!important;box-shadow:none!important;border:0!important;padding:0!important;}
-#screen-app .tr-wk>div,.tr-wk>div{background:rgba(20,16,10,.04)!important;border:1px solid rgba(120,100,60,.25)!important;border-radius:14px;padding:10px 0 9px;text-align:center;color:#7a6a45!important;box-shadow:none!important;}
-.tr-wk u{display:block;text-decoration:none;font-size:9px;letter-spacing:.16em;font-weight:700;}
+#screen-app .tr-wk>div,.tr-wk>div{background:rgba(20,16,10,.04)!important;border:1px solid rgba(120,100,60,.25)!important;border-radius:14px;padding:12px 0 11px;text-align:center;color:#7a6a45!important;box-shadow:none!important;}
+.tr-wk u{display:block;text-decoration:none;font-size:10px;letter-spacing:.1em;font-weight:700;margin-bottom:9px;}
 .tr-wk b{display:block;font-family:var(--head);font-size:20px;font-weight:700;line-height:1.1;margin:3px 0 7px;}
 .tr-wk i{display:block;width:20px;height:20px;margin:0 auto;border-radius:50%;border:1.5px solid rgba(120,100,60,.4);position:relative;box-sizing:border-box;}
 #screen-app .tr-wk>div.on{background:linear-gradient(160deg,#A8863A,#E8CE92 55%,#B8943F)!important;border-color:#8C6A2B!important;color:#14100a!important;box-shadow:0 8px 16px -8px rgba(140,106,43,.9),inset 0 1px 0 rgba(255,255,255,.5)!important;}
@@ -265,11 +265,11 @@ function weekStrip() {
   const done = new Set((S.logs || []).map(l => dayKey(l.finishedAt)));
   const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   let nDone = 0, first = null, last = null;
-  const cells = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((lt, i) => {
+  const cells = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'].map((lt, i) => {
     const dt = new Date(base.getTime() + (i - dow) * 86400000), k = dt.toISOString().slice(0, 10);
     if (i === 0) first = dt; if (i === 6) last = dt;
     const on = done.has(k); if (on) nDone++;
-    return `<div class="${on ? 'on' : ''} ${k === t ? 'now' : ''} ${k > t && !on ? 'fut' : ''}"><u>${lt}</u><b>${dt.getUTCDate()}</b><i></i></div>`;
+    return `<div class="${on ? 'on' : ''} ${k === t ? 'now' : ''} ${k > t && !on ? 'fut' : ''}"><u>${lt}</u><i></i></div>`;
   }).join('');
   const rng = `${first.getUTCDate()} a ${last.getUTCDate()} ${MES[last.getUTCMonth()]}`;
   return `<div class="tr-box tr-wkbox"><div class="tr-wkh"><div><span>Frequência de treinos</span><small>Semana de ${rng}</small></div><em>${nDone}<b>/7</b></em></div><div class="tr-wkbar"><i style="width:${Math.round(nDone / 7 * 100)}%"></i></div><div class="tr-wk">${cells}</div></div>`;
