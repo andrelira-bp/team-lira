@@ -275,6 +275,19 @@ function weekStrip() {
   return `<div class="tr-box tr-wkbox"><div class="tr-wkh"><div><span>Frequência de treinos</span><small>Semana de ${rng}</small></div><em>${nDone}<b>/7</b></em></div><div class="tr-wkbar"><i style="width:${Math.round(nDone / 7 * 100)}%"></i></div><div class="tr-wk">${cells}</div></div>`;
 }
 
+function wHead(name, num, part) {
+  const n = String(name || '').trim();
+  let tag = '', title = n;
+  if (n.toLowerCase().startsWith('treino ')) {
+    const k = n.split('').findIndex(c => c === '-' || c === '–' || c === '—' || c === ':');
+    if (k > 0 && n.slice(0, k).trim().split(' ').length === 2) { tag = n.slice(0, k).trim(); title = n.slice(k + 1).trim(); }
+  }
+  if (!tag && n.toLowerCase().startsWith('treino ') && n.split(' ').length === 2) { tag = n; title = ''; }
+  if (!tag && num) tag = 'Treino ' + num;
+  const tg = tag ? `<span class="tr-wtag">${esc(tag)}</span>` : '', hd = title ? `<h4>${esc(title)}</h4>` : '';
+  return part === 'tag' ? tg : part === 'title' ? hd : tg + hd;
+}
+
 function vList() {
   const rs = validRoutines();
   let h = `<div class="lux-kicker">Seus treinos</div><div class="lux-title">Minha <em>rotina</em></div>
