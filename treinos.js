@@ -44,7 +44,8 @@ const CSS = `
 .tr-empty{border:1px dashed var(--gold-dim);padding:30px 18px;text-align:center;color:var(--gray);font-size:13px;line-height:1.6;}
 .tr-empty .ic{width:38px;height:38px;color:var(--gold);margin-bottom:8px;}
 .tr-box{border:1px solid var(--line);background:var(--dark2);padding:16px;margin-bottom:12px;}
-.tr-box h4{font-family:var(--head);font-style:italic;text-transform:uppercase;font-size:22px;letter-spacing:.03em;margin-bottom:2px;}
+.tr-box h4{font-family:var(--head);font-style:italic;font-weight:800;text-transform:uppercase;font-size:22px;letter-spacing:.03em;margin-bottom:2px;}
+.tr-wtag{display:inline-block;font-family:var(--head);font-style:normal;font-weight:800;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#14100a;background:var(--gold-grad);padding:3px 12px;margin-bottom:8px;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);}
 .tr-status{font-size:11px;color:var(--gold);letter-spacing:.06em;margin:4px 0 12px;}
 .tr-row{display:flex;gap:8px;margin-top:8px;}
 .tr-row>*{flex:1;}
@@ -253,6 +254,11 @@ function weekStrip() {
   return `<div class="tr-box"><div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)">Frequência de treinos</div><div class="tr-wk">${cells}</div></div>`;
 }
 
+function wHead(name) {
+  const m = String(name).match(/^s*(Treinos+[^s–—-]+)s*[-–—:]s*(.+)$/i);
+  return m ? `<span class="tr-wtag">${esc(m[1])}</span><h4>${esc(m[2])}</h4>` : `<h4>${esc(name)}</h4>`;
+}
+
 function vList() {
   const rs = validRoutines();
   let h = `<div class="lux-kicker">Seus treinos</div><div class="lux-title">Minha <em>rotina</em></div>
@@ -282,7 +288,7 @@ function vRoutine() {
   h += (r.workouts || []).map((w, wi) => {
     const ls = logsOf(r.rid, w.id);
     const st = ls.length ? `Executado ${ls.length} ${ls.length > 1 ? 'vezes' : 'vez'}, última execução em ${fmtDate(dayKey(ls[0].finishedAt))}` : 'Você ainda não realizou esse treino';
-    return `<div class="tr-box"><h4>${esc(w.name)}</h4>${w.desc ? `<div style="font-size:12px;color:var(--gray)">${esc(w.desc)}</div>` : ''}
+    return `<div class="tr-box">${wHead(w.name)}${w.desc ? `<div style="font-size:12px;color:var(--gray)">${esc(w.desc)}</div>` : ''}
       <div class="tr-status">${st}</div>
       <div class="tr-row"><button class="tr-btn" data-act="evo" data-w="${wi}">Evolução</button><button class="tr-btn" data-act="fb" data-w="${wi}">Feedbacks</button></div>
       <button class="tr-btn solid tr-fin" data-act="openW" data-w="${wi}" style="margin-top:10px">Ver treino</button></div>`;
