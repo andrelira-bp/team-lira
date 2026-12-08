@@ -59,13 +59,18 @@ const CSS = `
 .tr-ex{display:flex;gap:16px;border:1px solid var(--line);background:var(--dark2);padding:18px 16px;margin-bottom:16px;position:relative;}
 .tr-ex.done{opacity:.55;}
 .tr-ex.done .tr-ex-meta,.tr-ex.done .tr-ex-note,.tr-ex.done .tr-gif{display:none;}
-.tr-wk{display:flex;justify-content:space-between;gap:4px;margin-top:10px;}
-.tr-wk>div{flex:1;text-align:center;font-size:11px;color:var(--gray);}
-.tr-wk i{display:block;width:32px;height:32px;margin:0 auto 6px;border-radius:50%;border:1px solid #4a4130;position:relative;box-sizing:border-box;}
-.tr-wk .on i{background:var(--gold-grad);border-color:var(--gold);}
-.tr-wk .on i::after{content:"";width:6px;height:11px;border:solid #14100a;border-width:0 2px 2px 0;transform:rotate(45deg);position:absolute;top:7px;left:11px;}
-.tr-wk .now i{border-color:var(--gold);box-shadow:0 0 0 2px rgba(201,168,76,.25);}
-.tr-wk .now{color:var(--gold);font-weight:600;}
+#screen-app .tr-wkbox,.tr-wkbox{padding:16px 14px 14px;}
+.tr-wkh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px;}
+.tr-wkh span{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:600;}
+.tr-wkh em{font-style:normal;font-size:12px;color:var(--gray);}
+#screen-app .tr-wk,.tr-wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:0;background:none!important;box-shadow:none!important;border:0!important;padding:0!important;}
+#screen-app .tr-wk>div,.tr-wk>div{background:rgba(20,16,10,.05)!important;border:1px solid rgba(120,100,60,.28)!important;border-radius:12px;padding:9px 0 8px;text-align:center;font-size:10px;letter-spacing:.12em;font-weight:700;color:#7a6a45!important;box-shadow:none!important;}
+.tr-wk i{display:block;width:22px;height:22px;margin:0 auto 6px;border-radius:50%;border:1.5px solid rgba(120,100,60,.45);position:relative;box-sizing:border-box;}
+#screen-app .tr-wk>div.on{background:var(--gold-grad)!important;border-color:var(--gold)!important;color:#14100a!important;box-shadow:0 6px 14px -6px rgba(168,134,58,.8)!important;}
+.tr-wk .on i{background:#14100a;border-color:#14100a;}
+.tr-wk .on i::after{content:"";width:5px;height:9px;border:solid #f4e3b0;border-width:0 2px 2px 0;transform:rotate(45deg);position:absolute;top:3px;left:7px;}
+#screen-app .tr-wk>div.now{border:1.5px solid var(--gold)!important;color:#14100a!important;}
+.tr-wk .now:not(.on) i{border-color:var(--gold);}
 .tr-chk{width:28px;height:28px;border-radius:50%;border:1px solid #4a4130;background:transparent;flex-shrink:0;cursor:pointer;margin-top:2px;position:relative;}
 .tr-ex.done .tr-chk{background:var(--gold-grad);border-color:var(--gold);}
 .tr-ex.done .tr-chk::after{content:"";width:6px;height:11px;border:solid #14100a;border-width:0 2px 2px 0;transform:rotate(45deg);position:absolute;top:5px;left:10px;}
@@ -247,11 +252,13 @@ function weekStrip() {
   const t = String(LB().today()).slice(0, 10), [y, m, d] = t.split('-').map(Number);
   const base = new Date(Date.UTC(y, m - 1, d)), dow = (base.getUTCDay() + 6) % 7;
   const done = new Set((S.logs || []).map(l => dayKey(l.finishedAt)));
+  let nDone = 0;
   const cells = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((lt, i) => {
     const k = new Date(base.getTime() + (i - dow) * 86400000).toISOString().slice(0, 10);
+    if (done.has(k)) nDone++;
     return `<div class="${done.has(k) ? 'on' : ''} ${k === t ? 'now' : ''}"><i></i>${lt}</div>`;
   }).join('');
-  return `<div class="tr-box"><div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)">Frequência de treinos</div><div class="tr-wk">${cells}</div></div>`;
+  return `<div class="tr-box tr-wkbox"><div class="tr-wkh"><span>Frequência de treinos</span><em>${nDone} de 7 dias</em></div><div class="tr-wk">${cells}</div></div>`;
 }
 
 function wHead(name, num, part) {

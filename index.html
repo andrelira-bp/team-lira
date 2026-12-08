@@ -1076,6 +1076,12 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
 :is(.lbs,#screen-admin,.tr-modal) .tr-field textarea{line-height:1.5;min-height:90px;}
 :is(.lbs,#screen-admin,.tr-modal,.tr-ovl) select{color-scheme:light;}
 :is(.lbs,#screen-admin,.tr-modal,.tr-ovl) select option,:is(.lbs,#screen-admin,.tr-modal,.tr-ovl) select optgroup{background:#fffdf8!important;color:#1d1810!important;}
+/* barra inferior em cards */
+.bottom-nav{gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));}
+.bottom-nav .nav-item{flex:1;padding:9px 2px 8px;border-radius:14px;background:linear-gradient(165deg,#f8f1e1,#e8dbbb);color:#5b4d2e;border:1px solid rgba(168,134,58,.55);box-shadow:0 6px 14px -8px rgba(0,0,0,.8);}
+.bottom-nav .nav-item.active{background:var(--gold-grad);color:#14100a;text-shadow:none;border-color:var(--gold-lt);box-shadow:0 8px 20px -6px rgba(201,168,76,.7);}
+.bottom-nav .nav-item.active .ic{filter:none;}
+.bottom-nav .nav-item.active::after{display:none;}
 </style>
 </head>
 <body>
@@ -4885,7 +4891,7 @@ function saveCustomPhrase() {
 window.saveCustomPhrase = saveCustomPhrase;
 
 </script>
-<script type="module" src="treinos.js?v=18"></script>
+<script type="module" src="treinos.js?v=19"></script>
 <script type="module" src="ficha.js?v=14"></script>
 <script type="module" src="painelaluno.js?v=11"></script>
 <script type="module" src="extras.js?v=20"></script>
