@@ -45,7 +45,7 @@ const CSS = `
 .tr-empty .ic{width:38px;height:38px;color:var(--gold);margin-bottom:8px;}
 .tr-box{border:1px solid var(--line);background:var(--dark2);padding:16px;margin-bottom:12px;}
 .tr-box h4{font-family:var(--head);font-style:italic;font-weight:800;text-transform:uppercase;font-size:22px;letter-spacing:.03em;margin-bottom:2px;}
-.tr-wtag{display:inline-block;font-family:var(--head);font-style:normal;font-weight:800;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#14100a;background:var(--gold-grad);padding:3px 12px;margin-bottom:8px;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);}
+.tr-wtag{display:block;margin:-16px -16px 14px;padding:10px 16px;font-family:var(--head);font-style:normal;font-weight:800;font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:#14100a;background:var(--gold-grad);}
 .tr-status{font-size:11px;color:var(--gold);letter-spacing:.06em;margin:4px 0 12px;}
 .tr-row{display:flex;gap:8px;margin-top:8px;}
 .tr-row>*{flex:1;}
