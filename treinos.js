@@ -157,7 +157,21 @@ canvas.big{width:100%;height:auto;background:#fff;display:block;border-radius:14
 document.head.appendChild(Object.assign(document.createElement('style'), { id: 'treinos-css', textContent: CSS }));
 
 // ---------------------------------------------------------------- modal
-let _tick = null, _rest = null;
+let _tick = null, _rest = null, _restTick = null, _wl = null;
+const restKey = () => 'lb_rest_' + ((window.LB && window.LB.me() || {}).uid);
+// mantém a tela ligada durante o treino (o cronômetro não para por a tela apagar sozinha)
+async function keepAwake(on) {
+  try {
+    if (on) { if (!_wl && navigator.wakeLock) { _wl = await navigator.wakeLock.request('screen'); _wl.addEventListener('release', () => { _wl = null; }); } }
+    else if (_wl) { await _wl.release(); _wl = null; }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (_restTick) _restTick();
+  if (S.run && S.view === 'workout') keepAwake(true);
+});
+window.addEventListener('pageshow', () => { if (_restTick) _restTick(); });
 function modal(html, onClose) {
   closeModal();
   const o = document.createElement('div');
@@ -169,6 +183,8 @@ function modal(html, onClose) {
 }
 function closeModal() {
   if (_rest) { clearInterval(_rest); _rest = null; }
+  _restTick = null;
+  try { localStorage.removeItem(restKey()); } catch (e) {}
   const o = $('#tr-modal'); if (o) o.remove();
 }
 
@@ -200,6 +216,7 @@ async function student() {
   if (S.run) { const f = findRun(); if (f) { S.r = f.r; S.w = f.w; S.view = 'workout'; } else { S.run = null; saveRun(); } }
   else if (S.view === 'workout') S.view = 'routine';
   renderStudent();
+  if (S.run && S.view === 'workout') resumeRest();
   if (!root.dataset.bound) { root.dataset.bound = '1'; root.addEventListener('click', studentClick); }
 }
 function findRun() {
@@ -407,13 +424,13 @@ function vFb() {
 }
 
 function startTick() {
-  stopTick();
+  stopTick(); keepAwake(true);
   _tick = setInterval(() => {
     const el = $('#tr-timer'); if (!el || !S.run) return;
     el.textContent = dur((Date.now() - S.run.start) / 1000);
   }, 1000);
 }
-function stopTick() { if (_tick) { clearInterval(_tick); _tick = null; } }
+function stopTick() { if (_tick) { clearInterval(_tick); _tick = null; } keepAwake(false); }
 
 function studentClick(e) {
   const a = e.target.closest('[data-act]'); if (!a) return;
@@ -452,21 +469,58 @@ function studentClick(e) {
   if (act === 'finish') return finishModal();
 }
 
-function restModal(name, secs) {
-  let left = secs, running = false;
+function restModal(name, secs, resume) {
+  let left = secs, endAt = resume ? resume.endAt : 0;
   const o = modal(`<h3>Intervalo</h3><div style="font-size:12px;color:var(--gray);text-align:center">${esc(name)}</div>
     <div class="tr-big" id="tr-rest-n">${mmss(left)}</div>
     <div class="tr-row"><button class="tr-btn solid" id="tr-rest-go">Iniciar</button><button class="tr-btn" id="tr-rest-stop">Zerar</button></div>`);
   const n = $('#tr-rest-n', o), go = $('#tr-rest-go', o);
-  go.onclick = () => {
-    if (running) { clearInterval(_rest); _rest = null; running = false; go.textContent = 'Continuar'; return; }
-    running = true; go.textContent = 'Pausar';
-    _rest = setInterval(() => {
-      left--; n.textContent = mmss(left);
-      if (left <= 0) { clearInterval(_rest); _rest = null; running = false; go.textContent = 'Iniciar'; left = secs; n.textContent = mmss(left); try { window.LBSound && LBSound.play('beep'); navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} LB().toast('Descanso finalizado'); }
-    }, 1000);
+  const show = () => { n.textContent = mmss(left); };
+  const stopInt = () => { if (_rest) { clearInterval(_rest); _rest = null; } };
+  const unsave = () => { try { localStorage.removeItem(restKey()); } catch (e) {} };
+  // o tempo vem do relógio (hora de término), então continua certo mesmo com a tela bloqueada ou o app minimizado
+  const finish = () => {
+    stopInt(); endAt = 0; unsave(); left = secs; show(); go.textContent = 'Iniciar';
+    try { window.LBSound && LBSound.play('beep'); navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
+    LB().toast('Descanso finalizado');
   };
-  $('#tr-rest-stop', o).onclick = () => { if (_rest) { clearInterval(_rest); _rest = null; } running = false; left = secs; n.textContent = mmss(left); go.textContent = 'Iniciar'; };
+  const tick = () => {
+    if (!endAt) return;
+    const r = Math.ceil((endAt - Date.now()) / 1000);
+    if (r <= 0) return finish();
+    left = r; show();
+  };
+  _restTick = tick;
+  go.onclick = () => {
+    if (endAt) { left = Math.max(1, Math.ceil((endAt - Date.now()) / 1000)); endAt = 0; stopInt(); unsave(); show(); go.textContent = 'Continuar'; return; }
+    endAt = Date.now() + left * 1000;
+    try { localStorage.setItem(restKey(), JSON.stringify({ endAt, secs, name })); } catch (e) {}
+    go.textContent = 'Pausar'; stopInt(); _rest = setInterval(tick, 250); tick();
+  };
+  $('#tr-rest-stop', o).onclick = () => { stopInt(); endAt = 0; unsave(); left = secs; show(); go.textContent = 'Iniciar'; };
+  if (resume) {
+    try { localStorage.setItem(restKey(), JSON.stringify(resume)); } catch (e) {}
+    go.textContent = 'Pausar'; _rest = setInterval(tick, 250); tick();
+  }
+}
+// se o app foi fechado pelo sistema durante o descanso, retoma de onde parou
+function resumeRest() {
+  try {
+    const s = JSON.parse(localStorage.getItem(restKey()) || 'null'); if (!s) return;
+    if ($('#tr-modal')) return;
+    if (s.endAt > Date.now()) restModal(s.name, s.secs, s);
+    else { localStorage.removeItem(restKey()); if (Date.now() - s.endAt < 600000) LB().toast('Descanso finalizado'); }
+  } catch (e) {}
+}
+// botão "voltar" do celular: fecha a janela aberta ou sobe um nível nos treinos
+function backNav() {
+  const m = $('#tr-modal');
+  if (m) { const x = m.querySelector('.tr-x'); if (x) x.click(); else closeModal(); return true; }
+  const root = $('#treinos-root'); if (!root || root.offsetParent === null) return false;
+  if (S.run && S.view === 'workout') { LB().toast('Treino em andamento: use Finalizar ou Cancelar.'); return true; }
+  const up = { workout: 'routine', evo: 'routine', fb: 'routine', routine: 'list' }[S.view];
+  if (up) { S.view = up; renderStudent(); return true; }
+  return false;
 }
 
 const hhmm = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
@@ -770,4 +824,4 @@ async function resolveLog(id) {
   } catch (e) { LB().toast('Não foi possível salvar a resposta'); }
 }
 
-window.LBT = { wHead, volResumo, student, admin, picker: pickerRender, gif, GRUPOS, TECNICAS, isIso, freezeIso, workoutHtml: (r, w) => workoutHtml(r, w, false) };
+window.LBT = { back: backNav, wHead, volResumo, student, admin, picker: pickerRender, gif, GRUPOS, TECNICAS, isIso, freezeIso, workoutHtml: (r, w) => workoutHtml(r, w, false) };

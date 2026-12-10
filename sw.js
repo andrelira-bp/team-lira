@@ -1,11 +1,12 @@
 // L Body — service worker
 // Estratégia: abre na hora com o que está salvo (rápido) e atualiza em segundo plano; sem internet, usa o que está salvo.
-const CACHE_NAME = 'l-body-v110';
+const CACHE_NAME = 'l-body-v111';
 const CORE = [
   './',
   'index.html',
   'translations.js',
   'treinos.js',
+  'nav.js',
   'extras.js',
   'painelaluno.js',
   'guia-fotos.jpg',
