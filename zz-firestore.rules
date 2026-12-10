@@ -1,0 +1,148 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- funções ----------
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.email == 'professor@lbody.app'; }
+    function meDoc() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    // aluno aprovado (ou antigo, sem campo status). Pendente, bloqueado e removido ficam de fora.
+    function active() {
+      return signedIn() && (isAdmin() ||
+        (exists(meDoc()) && !(get(meDoc()).data.get('status', 'approved') in ['pending', 'blocked', 'deleted'])));
+    }
+
+    // ---------- captura de leads (formulário público) ----------
+    match /bpLeads/{doc} { allow read, write: if true; }
+
+    // ---------- app L Body ----------
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || active());
+      // cadastro: o próprio usuário cria seu documento, sempre como pendente e com 0 ponto
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.points == 0;
+      allow update: if isAdmin()
+                    // o próprio aluno atualiza seus dados, menos o status de aprovação
+                    || (signedIn() && request.auth.uid == uid
+                        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']))
+                    // virada de mês: qualquer aluno ativo pode zerar o mês e registrar os destaques
+                    || (active() && request.resource.data.diff(resource.data).affectedKeys()
+                        .hasOnly(['monthlyPoints', 'lastResetMonth', 'monthsTop3', 'monthsFirst',
+                                  'monthsFirstStreak', 'lastFirstMonth', 'unlockedBadges']));
+      allow delete: if isAdmin();
+    }
+
+    match /checkins/{id} {
+      allow read, write: if isAdmin() || (active() && id.matches(request.auth.uid + '_.*'));
+    }
+
+    match /stories/{uid} {
+      allow read: if active();
+      allow write: if isAdmin() || (active() && request.auth.uid == uid);
+    }
+
+    // foto de perfil do professor: alunos ativos leem, só o professor altera
+    match /professorProfile/{id} {
+      allow read: if active();
+      allow write: if isAdmin();
+    }
+
+    // avisos do professor ao aluno (treino novo, dieta nova, resposta ao físico): só o professor cria
+    match /notices/{id} {
+      allow read: if isAdmin() || (active() && resource.data.uid == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    // aparelhos para push: cada pessoa registra só os próprios tokens
+    match /pushTokens/{id} {
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
+                            && (request.resource.data.role == 'aluno' || (request.resource.data.role == 'admin' && isAdmin()));
+      allow read, delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // aviso de fim do descanso: o aluno grava só o próprio registro; a função lê e apaga
+    match /restAlerts/{uid} {
+      allow read, create, update, delete: if active() && request.auth.uid == uid;
+    }
+
+    match /messages/{uid} {
+      allow read, write: if isAdmin() || (active() && request.auth.uid == uid);
+    }
+
+    // ---------- treinos ----------
+    match /routines/{id} { allow read, write: if isAdmin(); }
+    match /plans/{uid} {
+      allow read: if isAdmin() || (active() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+    match /workoutLogs/{id} {
+      allow create: if active() && request.resource.data.uid == request.auth.uid && id.matches(request.auth.uid + '_.*');
+      allow read: if isAdmin() || (active() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------- agenda, feedback semanal e nutrição ----------
+    match /appointments/{id} {
+      allow read: if isAdmin() || (active() && resource.data.uid == request.auth.uid);
+      allow write: if isAdmin();
+    }
+    // horários fixos semanais (ex.: seg, qua, qui e sex às 17:00)
+    match /fixedSlots/{id} {
+      allow read: if isAdmin() || (active() && resource.data.uid == request.auth.uid);
+      allow write: if isAdmin();
+    }
+    match /weeklyFeedback/{id} {
+      allow create: if active() && request.resource.data.uid == request.auth.uid && id.matches(request.auth.uid + '_.*');
+      allow read: if isAdmin() || (active() && resource.data.uid == request.auth.uid);
+      allow update: if isAdmin() || (active() && resource.data.uid == request.auth.uid
+                    && request.resource.data.get('reply', '') == resource.data.get('reply', ''));
+      allow delete: if isAdmin();
+    }
+    match /nutrition/{uid} {
+      allow read: if isAdmin() || (active() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+    match /nutritionFiles/{id} {
+      allow read: if isAdmin() || (active() && id.matches(request.auth.uid + '_.*'));
+      allow write: if isAdmin();
+    }
+
+    // ---------- ficha do aluno: anamnese, avaliações, fotos e metas ----------
+    match /anamnese/{uid} {
+      allow read, write: if isAdmin() || (active() && request.auth.uid == uid);
+    }
+    // anamnese importada do Google Forms, guardada pelo e-mail até o aluno entrar no app
+    // (somente o professor: o e-mail do login não é verificado, então não pode liberar dados de saúde por e-mail)
+    match /anamnesePre/{key} { allow read, write: if isAdmin(); }
+    // atualizações do físico importadas do Google Forms (só o professor)
+    // o aluno envia o formulario novo de atualizacao do fisico (src app); ler, editar e apagar so o professor
+    match /monthlyUpdates/{id} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isAdmin() || (active() && request.resource.data.uid == request.auth.uid && request.resource.data.src == 'app');
+    }
+    match /assessments/{id} {
+      allow create: if isAdmin() || (active() && request.resource.data.uid == request.auth.uid);
+      allow read, update, delete: if isAdmin() || (active() && resource.data.uid == request.auth.uid);
+    }
+    match /progressPhotos/{id} {
+      allow create: if isAdmin() || (active() && request.resource.data.uid == request.auth.uid);
+      allow read, update, delete: if isAdmin() || (active() && resource.data.uid == request.auth.uid);
+    }
+    // anotacoes privadas do professor sobre cada aluno (o aluno nunca ve)
+    match /studentNotes/{uid} { allow read, write: if isAdmin(); }
+
+    match /goals/{uid} {
+      allow read, write: if isAdmin() || (active() && request.auth.uid == uid);
+    }
+
+    match /feed/{id}       { allow read, write: if active(); }
+    match /chat/{id}       { allow read, write: if active(); }
+    match /hallOfFame/{id} { allow read, write: if active(); }
+    match /appConfig/{id}  { allow read, write: if active(); }
+
+    // ---------- todo o resto (bot de WhatsApp, alunos, auditoria etc.): fechado ----------
+    // As Cloud Functions usam credencial de administrador e não passam por estas regras.
+    match /{document=**} { allow read, write: if false; }
+  }
+}

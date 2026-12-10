@@ -158,6 +158,32 @@ document.head.appendChild(Object.assign(document.createElement('style'), { id: '
 
 // ---------------------------------------------------------------- modal
 let _tick = null, _rest = null, _restTick = null, _wl = null;
+// aviso (push) no fim do descanso com o app minimizado: o servidor lê restAlerts/{uid}
+let _alertOn = false;
+function restAlertSet(endAt, name) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const me = LB().me(); if (!me) return;
+    _alertOn = true;
+    LB().set('restAlerts', me.uid, { uid: me.uid, endAt, name: String(name || ''), ts: Date.now() }).catch(() => {});
+  } catch (e) {}
+}
+function restAlertClear() {
+  if (!_alertOn) return; _alertOn = false;
+  try { const me = LB().me(); if (me) LB().del('restAlerts', me.uid).catch(() => {}); } catch (e) {}
+}
+const uiKey = () => 'lb_ui_tr';
+function saveUi() { try { const me = LB().me(); if (me) localStorage.setItem(uiKey(), JSON.stringify({ uid: me.uid, view: S.view, r: S.r, w: S.w, ts: Date.now() })); } catch (e) {} }
+function restoreUi() {
+  try {
+    const me = LB().me(), v = JSON.parse(localStorage.getItem(uiKey()) || 'null');
+    if (!me || !v || v.uid !== me.uid || Date.now() - v.ts > 4 * 3600 * 1000) return;
+    const r = ((S.plan && S.plan.routines) || [])[v.r]; if (!r) return;
+    S.r = v.r;
+    if (v.view === 'routine') S.view = 'routine';
+    else if (['workout', 'evo', 'fb'].includes(v.view) && (r.workouts || [])[v.w]) { S.w = v.w; S.view = v.view; }
+  } catch (e) {}
+}
 const restKey = () => 'lb_rest_' + ((window.LB && window.LB.me() || {}).uid);
 // mantém a tela ligada durante o treino (o cronômetro não para por a tela apagar sozinha)
 async function keepAwake(on) {
@@ -183,7 +209,7 @@ function modal(html, onClose) {
 }
 function closeModal() {
   if (_rest) { clearInterval(_rest); _rest = null; }
-  _restTick = null;
+  _restTick = null; restAlertClear();
   try { localStorage.removeItem(restKey()); } catch (e) {}
   const o = $('#tr-modal'); if (o) o.remove();
 }
@@ -214,7 +240,9 @@ async function student() {
   }
   loadRun();
   if (S.run) { const f = findRun(); if (f) { S.r = f.r; S.w = f.w; S.view = 'workout'; } else { S.run = null; saveRun(); } }
+  else if (!S.restored) restoreUi();
   else if (S.view === 'workout') S.view = 'routine';
+  S.restored = true;
   renderStudent();
   if (S.run && S.view === 'workout') resumeRest();
   if (!root.dataset.bound) { root.dataset.bound = '1'; root.addEventListener('click', studentClick); }
@@ -271,7 +299,7 @@ function renderStudent() {
   else if (S.view === 'workout') root.innerHTML = vWorkout();
   else if (S.view === 'evo') root.innerHTML = vEvo();
   else if (S.view === 'fb') root.innerHTML = vFb();
-  freezeIso(root);
+  freezeIso(root); saveUi();
   if (S.view === 'workout') startTick(); else stopTick();
   window.scrollTo(0, S.view === 'workout' ? y : 0);
 }
@@ -469,18 +497,24 @@ function studentClick(e) {
   if (act === 'finish') return finishModal();
 }
 
+function restNote() {
+  if (!('Notification' in window)) return '';
+  if (Notification.permission === 'default') return '<button class="tr-btn" id="tr-rest-allow" style="width:100%;margin-top:12px" onclick="window.lbPushRegister&&lbPushRegister(true).then(function(ok){var b=document.getElementById(\'tr-rest-allow\');if(b)b.remove();window.LB.toast(ok?\'Avisos ativados\':\'Avisos não ativados\')})">🔔 Ativar aviso de fim do descanso</button><div style="font-size:11px;color:var(--gray);text-align:center;margin-top:8px">Assim o celular avisa quando o tempo acabar, mesmo com o app minimizado.</div>';
+  if (Notification.permission === 'denied') return '<div style="font-size:11px;color:var(--gray);text-align:center;margin-top:12px">Os avisos estão bloqueados neste aparelho. Libere nas configurações do navegador para ser avisado com o app minimizado.</div>';
+  return '';
+}
 function restModal(name, secs, resume) {
   let left = secs, endAt = resume ? resume.endAt : 0;
   const o = modal(`<h3>Intervalo</h3><div style="font-size:12px;color:var(--gray);text-align:center">${esc(name)}</div>
     <div class="tr-big" id="tr-rest-n">${mmss(left)}</div>
-    <div class="tr-row"><button class="tr-btn solid" id="tr-rest-go">Iniciar</button><button class="tr-btn" id="tr-rest-stop">Zerar</button></div>`);
+    <div class="tr-row"><button class="tr-btn solid" id="tr-rest-go">Iniciar</button><button class="tr-btn" id="tr-rest-stop">Zerar</button></div>${restNote()}`);
   const n = $('#tr-rest-n', o), go = $('#tr-rest-go', o);
   const show = () => { n.textContent = mmss(left); };
   const stopInt = () => { if (_rest) { clearInterval(_rest); _rest = null; } };
   const unsave = () => { try { localStorage.removeItem(restKey()); } catch (e) {} };
   // o tempo vem do relógio (hora de término), então continua certo mesmo com a tela bloqueada ou o app minimizado
   const finish = () => {
-    stopInt(); endAt = 0; unsave(); left = secs; show(); go.textContent = 'Iniciar';
+    stopInt(); endAt = 0; unsave(); restAlertClear(); left = secs; show(); go.textContent = 'Iniciar';
     try { window.LBSound && LBSound.play('beep'); navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
     LB().toast('Descanso finalizado');
   };
@@ -492,14 +526,16 @@ function restModal(name, secs, resume) {
   };
   _restTick = tick;
   go.onclick = () => {
-    if (endAt) { left = Math.max(1, Math.ceil((endAt - Date.now()) / 1000)); endAt = 0; stopInt(); unsave(); show(); go.textContent = 'Continuar'; return; }
+    if (endAt) { left = Math.max(1, Math.ceil((endAt - Date.now()) / 1000)); endAt = 0; stopInt(); unsave(); restAlertClear(); show(); go.textContent = 'Continuar'; return; }
     endAt = Date.now() + left * 1000;
     try { localStorage.setItem(restKey(), JSON.stringify({ endAt, secs, name })); } catch (e) {}
+    restAlertSet(endAt, name);
     go.textContent = 'Pausar'; stopInt(); _rest = setInterval(tick, 250); tick();
   };
-  $('#tr-rest-stop', o).onclick = () => { stopInt(); endAt = 0; unsave(); left = secs; show(); go.textContent = 'Iniciar'; };
+  $('#tr-rest-stop', o).onclick = () => { stopInt(); endAt = 0; unsave(); restAlertClear(); left = secs; show(); go.textContent = 'Iniciar'; };
   if (resume) {
     try { localStorage.setItem(restKey(), JSON.stringify(resume)); } catch (e) {}
+    restAlertSet(resume.endAt, name);
     go.textContent = 'Pausar'; _rest = setInterval(tick, 250); tick();
   }
 }

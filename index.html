@@ -2101,6 +2101,7 @@ function showPage(page) {
   if(page==='feed') renderFeed();
   if(page==='chat') initChat();
   if(page==='treinos' && window.LBT) window.LBT.student();
+  try { if(currentUserData) localStorage.setItem('lb_ui', JSON.stringify({uid: currentUserData.uid, page, ts: Date.now()})); } catch(e){}
 }
 function switchTab(tab) {
   ['login','register','admin'].forEach((t,i)=>{
@@ -2225,7 +2226,11 @@ onAuthStateChanged(auth, async user => {
           if(wName) wName.textContent = currentUserData.name.split(' ')[0];
           if(wStreak) wStreak.textContent = currentUserData.streak || 0;
           if(wQuote) wQuote.textContent = getDailyPhrase(); // atualizado via renderDashboard
-          showScreen('screen-welcome');
+          // voltou logo depois de sair (o sistema pode ter encerrado o app): reabre na mesma aba, sem a tela de boas-vindas
+          let ui = null;
+          try { const v = JSON.parse(localStorage.getItem('lb_ui') || 'null'); if(v && v.uid === user.uid && Date.now() - v.ts < 4*3600*1000) ui = v; } catch(e){}
+          if(ui){ enterApp(); if(ui.page && ui.page !== 'home') showPage(ui.page); }
+          else showScreen('screen-welcome');
         }
       } else {
         showScreen('screen-login');
@@ -4891,10 +4896,10 @@ function saveCustomPhrase() {
 window.saveCustomPhrase = saveCustomPhrase;
 
 </script>
-<script type="module" src="treinos.js?v=27"></script>
+<script type="module" src="treinos.js?v=28"></script>
 <script type="module" src="ficha.js?v=14"></script>
 <script type="module" src="painelaluno.js?v=12"></script>
 <script type="module" src="extras.js?v=20"></script>
-<script src="nav.js?v=1"></script>
+<script src="nav.js?v=2"></script>
 </body>
 </html>

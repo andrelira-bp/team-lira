@@ -41,6 +41,15 @@
     arm();
   });
 
+  // mantém "agora" na tela salva, para reabrir no mesmo lugar se o sistema encerrar o app
+  function touch() {
+    ['lb_ui', 'lb_ui_tr'].forEach(function (k) {
+      try { var v = JSON.parse(localStorage.getItem(k) || 'null'); if (v) { v.ts = Date.now(); localStorage.setItem(k, JSON.stringify(v)); } } catch (e) {}
+    });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) touch(); });
+  window.addEventListener('pagehide', touch);
+
   // o navegador ignora entradas de histórico criadas sem toque do usuário: garante a entrada no primeiro toque
   history.replaceState({ lbroot: 1 }, '', location.href);
   arm();
