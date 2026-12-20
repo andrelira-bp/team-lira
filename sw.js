@@ -1,6 +1,6 @@
 // L Body — service worker
 // Estratégia: abre na hora com o que está salvo (rápido) e atualiza em segundo plano; sem internet, usa o que está salvo.
-const CACHE_NAME = 'l-body-v112';
+const CACHE_NAME = 'l-body-v113';
 const CORE = [
   './',
   'index.html',
@@ -67,8 +67,13 @@ self.addEventListener('push', function(e){
   var p = {};
   try { p = e.data ? e.data.json() : {}; } catch (x) { try { p = { data: { title: 'L Body', body: e.data.text() } }; } catch (y) {} }
   var d = p.data || (p.notification ? { title: p.notification.title, body: p.notification.body } : {});
-  e.waitUntil(self.registration.showNotification(d.title || 'L Body', {
-    body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || 'lb', renotify: true, data: { url: d.url || './' },
-    vibrate: d.kind === 'rest' ? [400, 150, 400, 150, 400] : undefined
+  var tag = d.tag || 'lb';
+  // descanso: se o próprio app já avisou (notificação "rest" na tela), só substitui, sem vibrar de novo
+  var prev = d.kind === 'rest' ? self.registration.getNotifications({ tag: tag }) : Promise.resolve([]);
+  e.waitUntil(prev.then(function(list){
+    return self.registration.showNotification(d.title || 'L Body', {
+      body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: tag, renotify: !(list && list.length), data: { url: d.url || './' },
+      vibrate: d.kind === 'rest' ? [500, 200, 500, 200, 500] : undefined
+    });
   }));
 });

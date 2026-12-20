@@ -98,6 +98,18 @@ const CSS = `
 .tr-x{position:absolute;top:8px;right:12px;background:none;border:0;color:#aaa;font-size:28px;cursor:pointer;}
 .tr-modal img.big{width:100%;background:#fff;display:block;}
 .tr-big{font-family:var(--head);font-style:italic;font-size:70px;text-align:center;color:var(--gold);line-height:1;margin:14px 0 18px;}
+.tr-restbtn{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 6px;padding:11px 12px;border:0;border-radius:12px;background:linear-gradient(100deg,#B8943F 0%,#E8CE92 38%,#F3E1AE 55%,#C9A45C 100%);color:#14100a;font-family:var(--body);font-size:13px;font-weight:700;letter-spacing:.02em;text-align:left;cursor:pointer;box-shadow:0 3px 10px rgba(140,106,43,.28);-webkit-tap-highlight-color:transparent;}
+.tr-restbtn:active{transform:scale(.98);}
+.tr-restbtn .tr-clock{flex:0 0 auto;width:22px;height:22px;}
+.tr-restbtn span{flex:1;}
+.tr-restbtn b{flex:0 0 auto;background:#14100a;color:#F3E1AE;padding:4px 10px;border-radius:999px;font-size:12px;letter-spacing:.04em;}
+.tr-restbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:6900;display:flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid #E8CE92;border-radius:999px;background:#14100a;color:#F3E1AE;font-family:var(--body);font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer;}
+.tr-restbar b{font-family:var(--head);font-style:italic;font-size:22px;color:#E8CE92;letter-spacing:.04em;}
+.tr-restbar i{font-style:normal;font-size:10px;letter-spacing:.16em;text-transform:uppercase;background:linear-gradient(100deg,#B8943F,#F3E1AE,#C9A45C);color:#14100a;padding:4px 9px;border-radius:999px;}
+.tr-rest-end{display:none;margin:12px 0 0;padding:10px 12px;text-align:center;font-weight:700;font-size:14px;color:#14100a;background:linear-gradient(100deg,#B8943F 0%,#E8CE92 38%,#F3E1AE 55%,#C9A45C 100%);border-radius:10px;}
+.tr-rest-box.is-done .tr-rest-end{display:block;animation:trPulse 1s ease-in-out 4;}
+.tr-rest-box.is-done .tr-big{color:#F3E1AE;}
+@keyframes trPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
 .tr-field{margin-bottom:14px;}
 .tr-field label{display:block;font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--gray);margin-bottom:6px;}
 .tr-field input,.tr-field textarea,.tr-field select,.tr-in{width:100%;background:rgba(255,255,255,.03);border:0;border-bottom:1px solid #3a3222;color:var(--white);font-family:var(--body);font-size:14px;padding:11px 4px;outline:none;border-radius:0;}
@@ -155,6 +167,7 @@ const CSS = `
 canvas.big{width:100%;height:auto;background:#fff;display:block;border-radius:14px;}
 `;
 document.head.appendChild(Object.assign(document.createElement('style'), { id: 'treinos-css', textContent: CSS }));
+const CLOCK = '<svg class="tr-clock" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9.5 2h5"/><path d="M12 2v3"/></svg>';
 
 // ---------------------------------------------------------------- modal
 let _tick = null, _rest = null, _restTick = null, _wl = null;
@@ -207,11 +220,10 @@ function modal(html, onClose) {
   document.body.appendChild(o);
   return o;
 }
+// fechar uma janela NÃO para o descanso: ele continua contando na barra flutuante
 function closeModal() {
-  if (_rest) { clearInterval(_rest); _rest = null; }
-  _restTick = null; restAlertClear();
-  try { localStorage.removeItem(restKey()); } catch (e) {}
   const o = $('#tr-modal'); if (o) o.remove();
+  restRender();
 }
 
 // =====================================================================
@@ -405,7 +417,7 @@ function workoutHtml(r, w, running) {
         ${isIso(ex) ? '<div class="tr-iso-tag">Isometria: mantenha a posição, sem se mover</div>' : ''}
         <div class="tr-ex-meta"><b>Séries:</b> ${esc(ex.series || '—')}</div>
         <div class="tr-ex-meta"><b>Carga:</b> ${esc(runLoad(ex))}${running ? `<a data-act="load" data-i="${i}">Editar</a>` : ''}</div>
-        ${ex.descanso ? `<div class="tr-ex-meta"><b>Intervalo:</b> <a data-act="rest" data-i="${i}" style="margin-left:0">${esc(ex.descanso)}s</a></div>` : ''}
+        <button class="tr-restbtn" data-act="rest" data-i="${i}" aria-label="Abrir cronômetro de descanso">${CLOCK}<span>Cronômetro de descanso</span><b>${esc(+ex.descanso || 60)}s</b></button>
         ${ex.notas ? `<div class="tr-ex-inst"><b>Instruções:</b><span>${esc(ex.notas)}</span></div>` : ''}${ex.alt ? `<div class="tr-ex-inst"><b>Alternativo:</b><span>${esc(ex.alt.n)}</span></div>` : ''}</div>
       <img class="tr-gif" src="${gif(ex.id)}" loading="lazy" alt="${esc(ex.n)}" data-act="gif" data-i="${i}" ${isIso(ex) ? 'data-iso="1"' : ''}>
     </div>`;
@@ -491,61 +503,130 @@ function studentClick(e) {
   if (act === 'rest') { const ex = curW().exercises[i]; return restModal(ex.n, +ex.descanso || 60); }
   if (act === 'cancel') {
     const o = modal(`<h3>Cancelar treino?</h3><p style="font-size:13px;color:var(--gray);margin-bottom:16px">O que você marcou até agora será descartado.</p><div class="tr-row"><button class="tr-btn" data-x="1">Voltar</button><button class="tr-btn danger" id="tr-cancel-ok">Cancelar treino</button></div>`);
-    $('#tr-cancel-ok', o).onclick = () => { S.run = null; saveRun(); closeModal(); S.view = 'routine'; renderStudent(); };
+    $('#tr-cancel-ok', o).onclick = () => { S.run = null; saveRun(); restClear(); closeModal(); S.view = 'routine'; renderStudent(); };
     return;
   }
   if (act === 'finish') return finishModal();
 }
 
-function restNote() {
-  if (!('Notification' in window)) return '';
-  if (Notification.permission === 'default') return '<button class="tr-btn" id="tr-rest-allow" style="width:100%;margin-top:12px" onclick="window.lbPushRegister&&lbPushRegister(true).then(function(ok){var b=document.getElementById(\'tr-rest-allow\');if(b)b.remove();window.LB.toast(ok?\'Avisos ativados\':\'Avisos não ativados\')})">🔔 Ativar aviso de fim do descanso</button><div style="font-size:11px;color:var(--gray);text-align:center;margin-top:8px">Assim o celular avisa quando o tempo acabar, mesmo com o app minimizado.</div>';
-  if (Notification.permission === 'denied') return '<div style="font-size:11px;color:var(--gray);text-align:center;margin-top:12px">Os avisos estão bloqueados neste aparelho. Libere nas configurações do navegador para ser avisado com o app minimizado.</div>';
-  return '';
+// ---------------------------------------------------------------- cronômetro de descanso
+// Um só descanso por vez (RS), independente da janela: fechar a janela, abrir um GIF ou editar a carga
+// não para a contagem; ela segue numa barra flutuante. O tempo vem do relógio (hora de término),
+// então fica certo mesmo com a tela bloqueada ou o app minimizado.
+let RS = null; // { name, secs, endAt (0 = parado), left (segundos quando parado), done }
+const restLeft = () => !RS ? 0 : RS.endAt ? Math.max(0, Math.ceil((RS.endAt - Date.now()) / 1000)) : RS.left;
+function restSave() {
+  try {
+    if (RS && RS.endAt) localStorage.setItem(restKey(), JSON.stringify({ endAt: RS.endAt, secs: RS.secs, name: RS.name }));
+    else localStorage.removeItem(restKey());
+  } catch (e) {}
 }
-function restModal(name, secs, resume) {
-  let left = secs, endAt = resume ? resume.endAt : 0;
-  const o = modal(`<h3>Intervalo</h3><div style="font-size:12px;color:var(--gray);text-align:center">${esc(name)}</div>
-    <div class="tr-big" id="tr-rest-n">${mmss(left)}</div>
-    <div class="tr-row"><button class="tr-btn solid" id="tr-rest-go">Iniciar</button><button class="tr-btn" id="tr-rest-stop">Zerar</button></div>${restNote()}`);
-  const n = $('#tr-rest-n', o), go = $('#tr-rest-go', o);
-  const show = () => { n.textContent = mmss(left); };
-  const stopInt = () => { if (_rest) { clearInterval(_rest); _rest = null; } };
-  const unsave = () => { try { localStorage.removeItem(restKey()); } catch (e) {} };
-  // o tempo vem do relógio (hora de término), então continua certo mesmo com a tela bloqueada ou o app minimizado
-  const finish = () => {
-    stopInt(); endAt = 0; unsave(); restAlertClear(); left = secs; show(); go.textContent = 'Iniciar';
-    try { window.LBSound && LBSound.play('beep'); navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
-    LB().toast('Descanso finalizado');
-  };
-  const tick = () => {
-    if (!endAt) return;
-    const r = Math.ceil((endAt - Date.now()) / 1000);
-    if (r <= 0) return finish();
-    left = r; show();
-  };
-  _restTick = tick;
-  go.onclick = () => {
-    if (endAt) { left = Math.max(1, Math.ceil((endAt - Date.now()) / 1000)); endAt = 0; stopInt(); unsave(); restAlertClear(); show(); go.textContent = 'Continuar'; return; }
-    endAt = Date.now() + left * 1000;
-    try { localStorage.setItem(restKey(), JSON.stringify({ endAt, secs, name })); } catch (e) {}
-    restAlertSet(endAt, name);
-    go.textContent = 'Pausar'; stopInt(); _rest = setInterval(tick, 250); tick();
-  };
-  $('#tr-rest-stop', o).onclick = () => { stopInt(); endAt = 0; unsave(); restAlertClear(); left = secs; show(); go.textContent = 'Iniciar'; };
-  if (resume) {
-    try { localStorage.setItem(restKey(), JSON.stringify(resume)); } catch (e) {}
-    restAlertSet(resume.endAt, name);
-    go.textContent = 'Pausar'; _rest = setInterval(tick, 250); tick();
-  }
+function restStop() { if (_rest) { clearInterval(_rest); _rest = null; } }
+function restLoop() { if (!_rest) _rest = setInterval(restTickF, 250); }
+function restTickF() {
+  if (RS && RS.endAt && Date.now() >= RS.endAt) return restDone();
+  restRender();
+}
+_restTick = restTickF;
+function restRender() {
+  const l = restLeft();
+  const n = $('#tr-rest-n'), go = $('#tr-rest-go'), box = $('#tr-rest-box');
+  if (n) n.textContent = mmss(l);
+  if (go && RS) go.textContent = RS.endAt ? 'Pausar' : (RS.left < RS.secs ? 'Continuar' : 'Iniciar');
+  if (box && RS) box.classList.toggle('is-done', !!RS.done && !RS.endAt);
+  let b = $('#tr-restbar');
+  if (RS && RS.endAt && !n) {
+    if (!b) {
+      b = document.createElement('button'); b.id = 'tr-restbar'; b.className = 'tr-restbar'; b.type = 'button';
+      b.setAttribute('aria-label', 'Abrir cronômetro de descanso');
+      b.onclick = () => restModal();
+      document.body.appendChild(b);
+    }
+    b.innerHTML = CLOCK + '<span>Descanso</span><b>' + mmss(l) + '</b><i>Abrir</i>';
+  } else if (b) b.remove();
+}
+function restPlayAlarm() {
+  try {
+    if (window.LBSound) { LBSound.play('beep'); setTimeout(() => LBSound.play('beep'), 1100); setTimeout(() => LBSound.play('beep'), 2200); }
+    if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 500, 200, 800]);
+  } catch (e) {}
+}
+// aviso do próprio aparelho quando o app está em segundo plano (Android); o servidor também manda o push
+function restLocalNotify() {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker) return;
+    navigator.serviceWorker.ready.then(r => r.showNotification('Descanso finalizado', {
+      body: 'Hora da próxima série! 💪', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'rest', renotify: true,
+      vibrate: [500, 200, 500, 200, 500], requireInteraction: false, data: { url: './' }
+    })).catch(() => {});
+  } catch (e) {}
+}
+function restDone() {
+  const hidden = document.hidden;
+  restStop(); RS.endAt = 0; RS.left = RS.secs; RS.done = true; restSave();
+  // em segundo plano: mantém o registro para o servidor mandar o push (o app pode não conseguir tocar som)
+  if (hidden) restLocalNotify(); else restAlertClear();
+  restPlayAlarm();
+  if (!$('#tr-modal')) restModal(); else if (!$('#tr-rest-n')) LB().toast('⏱ Descanso finalizado! Hora da próxima série.');
+  restRender();
+}
+function restAskPermission() {
+  // o pedido de permissão precisa vir de um toque; o botão Iniciar é esse toque
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'default' || !window.lbPushRegister) return;
+    lbPushRegister(true).then(ok => {
+      const el = $('#tr-rest-note'); if (el) el.innerHTML = restNoteHtml();
+      if (ok && RS && RS.endAt) restAlertSet(RS.endAt, RS.name);
+    }).catch(() => {});
+  } catch (e) {}
+}
+function restStart() {
+  if (!RS) return;
+  if (RS.left <= 0) RS.left = RS.secs;
+  RS.done = false; RS.endAt = Date.now() + RS.left * 1000; restSave();
+  restAlertSet(RS.endAt, RS.name); restAskPermission();
+  restLoop(); restRender();
+}
+function restPause() {
+  if (!RS || !RS.endAt) return;
+  RS.left = Math.max(1, restLeft()); RS.endAt = 0; restStop(); restSave(); restAlertClear(); restRender();
+}
+function restReset() {
+  if (!RS) return;
+  RS.endAt = 0; RS.left = RS.secs; RS.done = false; restStop(); restSave(); restAlertClear(); restRender();
+}
+function restClear() { restStop(); RS = null; restSave(); restAlertClear(); restRender(); }
+function restNoteHtml() {
+  if (!('Notification' in window)) return '';
+  if (Notification.permission === 'default') return '<button class="tr-btn" id="tr-rest-allow" style="width:100%;margin-top:12px">🔔 Ativar aviso de fim do descanso</button><div style="font-size:11px;color:var(--gray);text-align:center;margin-top:8px">Assim o celular avisa quando o tempo acabar, mesmo com o app minimizado ou a tela bloqueada.</div>';
+  if (Notification.permission === 'denied') return '<div style="font-size:11px;color:var(--gray);text-align:center;margin-top:12px">Os avisos estão bloqueados neste aparelho. Libere as notificações do L Body nas configurações do celular para ser avisado com o app minimizado.</div>';
+  return '<div style="font-size:11px;color:var(--gray);text-align:center;margin-top:12px">🔔 Avisos ativados: o celular avisa no fim do descanso, mesmo com o app minimizado.</div>';
+}
+// abre o cronômetro; sem nome, reabre o descanso atual
+function restModal(name, secs) {
+  if (name != null && !(RS && RS.endAt)) RS = { name, secs, endAt: 0, left: secs, done: false };
+  if (!RS) return;
+  const o = modal(`<div id="tr-rest-box" class="tr-rest-box"><h3>Descanso</h3><div style="font-size:12px;color:var(--gray);text-align:center">${esc(RS.name)}</div>
+    <div class="tr-rest-end">⏱ Descanso finalizado! Hora da próxima série.</div>
+    <div class="tr-big" id="tr-rest-n">${mmss(restLeft())}</div>
+    <div class="tr-row"><button class="tr-btn solid" id="tr-rest-go">Iniciar</button><button class="tr-btn" id="tr-rest-stop">Zerar</button></div>
+    <div style="font-size:11px;color:var(--gray);text-align:center;margin-top:10px">Pode fechar esta janela: o tempo continua contando na barra embaixo da tela.</div>
+    <div id="tr-rest-note">${restNoteHtml()}</div></div>`);
+  $('#tr-rest-go', o).onclick = () => { if (RS.endAt) restPause(); else restStart(); };
+  $('#tr-rest-stop', o).onclick = restReset;
+  o.addEventListener('click', e => { if (e.target.id === 'tr-rest-allow') restAskPermission(); });
+  if (RS.endAt) restLoop();
+  restRender();
 }
 // se o app foi fechado pelo sistema durante o descanso, retoma de onde parou
 function resumeRest() {
   try {
+    if (RS && RS.endAt) return restRender();
     const s = JSON.parse(localStorage.getItem(restKey()) || 'null'); if (!s) return;
-    if ($('#tr-modal')) return;
-    if (s.endAt > Date.now()) restModal(s.name, s.secs, s);
-    else { localStorage.removeItem(restKey()); if (Date.now() - s.endAt < 600000) LB().toast('Descanso finalizado'); }
+    if (s.endAt > Date.now()) {
+      RS = { name: s.name, secs: s.secs, endAt: s.endAt, left: 0, done: false };
+      restAlertSet(RS.endAt, RS.name); restLoop(); restRender();
+    } else { localStorage.removeItem(restKey()); if (Date.now() - s.endAt < 600000) LB().toast('Descanso finalizado'); }
   } catch (e) {}
 }
 // botão "voltar" do celular: fecha a janela aberta ou sobe um nível nos treinos
@@ -585,7 +666,7 @@ function finishModal() {
     try {
       await LB().set('workoutLogs', me.uid + '_' + now, log);
       S.logs.push({ id: me.uid + '_' + now, ...log });
-      S.run = null; saveRun();
+      S.run = null; saveRun(); restClear();
       try { await LB().checkTreino(); } catch (e) {}
       closeModal();
       if (window.LBSound) LBSound.play('win');
