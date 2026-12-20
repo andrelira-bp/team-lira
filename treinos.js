@@ -109,6 +109,7 @@ const CSS = `
 .tr-rest-end{display:none;margin:12px 0 0;padding:10px 12px;text-align:center;font-weight:700;font-size:14px;color:#14100a;background:linear-gradient(100deg,#B8943F 0%,#E8CE92 38%,#F3E1AE 55%,#C9A45C 100%);border-radius:10px;}
 .tr-rest-box.is-done .tr-rest-end{display:block;animation:trPulse 1s ease-in-out 4;}
 .tr-rest-box.is-done .tr-big{color:#F3E1AE;}
+.tr-rest-box h3{color:#E8CE92!important;text-align:center;padding:0 26px;}
 #pv-root ~ #tr-modal{z-index:8400;}
 #pv-root ~ .tr-restbar{z-index:8350;}
 @keyframes trPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
