@@ -332,7 +332,7 @@ function previewRoutine() {
     const a = e.target.closest('[data-pv],[data-act]'); if (!a) return;
     const act = a.dataset.pv || ({ toRoutine: 'toRoutine', gif: 'gif', start: 'start', rest: 'rest' })[a.dataset.act]; if (!act) return;
     if (act === 'start') return LB().toast('Na tela do aluno, aqui o treino é iniciado.');
-    if (act === 'rest') return;
+    if (act === 'rest') { const ex = PV.r.workouts[PV.wi].exercises[+a.dataset.i]; return LBT().rest && LBT().rest(ex.n, +ex.descanso || 60); }
     if (act === 'close') return o.remove();
     if (act === 'toRoutine') { PV.wi = null; return draw(); }
     if (act === 'openW') { PV.wi = +a.dataset.w; return draw(); }
