@@ -1632,6 +1632,7 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
       <div class="admin-tab" onclick="showAdminTab('chat')" id="atab-chat">Chat</div>
       <div class="admin-tab" onclick="showAdminTab('msgs')" id="atab-msgs">Mensagens</div>
     </div>
+    <div id="admin-push"></div>
     <div class="admin-grid" id="admin-stats">
       <div class="admin-stat"><div class="admin-stat-num" id="a-total">—</div><div class="admin-stat-label" data-i18n="adminTotalStudents">Total alunos</div></div>
       <div class="admin-stat"><div class="admin-stat-num" id="a-active">—</div><div class="admin-stat-label" data-i18n="activeToday">Ativos hoje</div></div>
@@ -2134,27 +2135,54 @@ window.showToast=showToast;
 // ===== PUSH (avisos com o app fechado) =====
 let lbMsgMod = null;
 async function lbPushRegister(ask){
+  window.lbPushErr = '';
   try {
-    if(!('Notification' in window) || !('serviceWorker' in navigator) || !auth.currentUser) return false;
+    if(!('Notification' in window) || !('serviceWorker' in navigator)) { window.lbPushErr = 'unsupported'; return false; }
+    if(!auth.currentUser) { window.lbPushErr = 'nologin'; return false; }
     if(Notification.permission==='default' && ask) await Notification.requestPermission();
-    if(Notification.permission!=='granted') return false;
+    if(Notification.permission!=='granted') { window.lbPushErr = Notification.permission; return false; }
     lbMsgMod = lbMsgMod || await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js');
-    if(!(await lbMsgMod.isSupported())) return false;
+    if(!(await lbMsgMod.isSupported())) { window.lbPushErr = 'unsupported'; return false; }
     const reg = await navigator.serviceWorker.ready;
     const token = await lbMsgMod.getToken(lbMsgMod.getMessaging(app), { serviceWorkerRegistration: reg });
-    if(!token) return false;
+    if(!token) { window.lbPushErr = 'notoken'; return false; }
     const adm = (auth.currentUser.email||'').toLowerCase() === ADMIN_EMAIL;
     await setDoc(doc(db,'pushTokens', token.slice(-40)), { token, uid: auth.currentUser.uid, role: adm ? 'admin' : 'aluno', lang: (localStorage.getItem('tl_lang') || 'pt'), ua: navigator.userAgent.slice(0,80), ts: Date.now() });
+    try { localStorage.setItem('lb_push_ok_' + auth.currentUser.uid, String(Date.now())); } catch(e){}
     return true;
-  } catch(e){ console.warn('push', e); return false; }
+  } catch(e){ console.warn('push', e); window.lbPushErr = (e && (e.code || e.message)) || 'erro'; return false; }
 }
 window.lbPushRegister = lbPushRegister;
+
+// Cartão de avisos no início do painel do professor: mostra o estado deste aparelho e o botão de ativar.
+function renderAdminPush(){
+  const el = document.getElementById('admin-push'); if(!el) return;
+  const box = (txt, btn) => '<div class="tr-box" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0 12px"><div style="font-size:13px;line-height:1.45;flex:1;min-width:180px">' + txt + '</div>' + (btn || '') + '</div>';
+  const btn = label => '<button class="btn-gold" style="padding:10px 16px;font-size:13px;border-radius:12px" onclick="lbAdminPushOn()">' + label + '</button>';
+  if(!('Notification' in window) || !('serviceWorker' in navigator)){
+    el.innerHTML = box('<b>Avisos no celular:</b> este navegador não recebe avisos com o app fechado. No iPhone, adicione o L Body à Tela de Início e entre por lá.');
+    return;
+  }
+  const p = Notification.permission;
+  const ok = auth.currentUser && localStorage.getItem('lb_push_ok_' + auth.currentUser.uid);
+  if(p === 'granted' && ok) { el.innerHTML = box('<b>Avisos no celular:</b> ativos neste aparelho.', '<button class="tr-btn sm" onclick="lbAdminPushOn()">Registrar de novo</button>'); return; }
+  if(p === 'denied') { el.innerHTML = box('<b>Avisos no celular:</b> bloqueados neste aparelho. Libere as notificações do L Body nas configurações do navegador ou do celular e toque em tentar de novo.', btn('Tentar de novo')); return; }
+  el.innerHTML = box('<b>Avisos no celular:</b> desativados. Ative para receber feedback semanal, atualização do físico, treinos finalizados e novos alunos.', btn('Ativar avisos'));
+}
+window.renderAdminPush = renderAdminPush;
+window.lbAdminPushOn = async function(){
+  const ok = await lbPushRegister(true);
+  const why = { denied: 'Notificações bloqueadas neste aparelho', unsupported: 'Este aparelho não aceita avisos com o app fechado', nologin: 'Entre de novo e tente outra vez' };
+  showToast(ok ? 'Avisos ativados neste aparelho' : (why[window.lbPushErr] || ('Avisos não ativados' + (window.lbPushErr && window.lbPushErr !== 'default' ? ' (' + window.lbPushErr + ')' : ''))));
+  renderAdminPush();
+};
 
 function lbPushPrompt(){
   try {
     if(!('Notification' in window)) return;
-    if(Notification.permission==='granted'){ lbPushRegister(false); return; }
+    if(Notification.permission==='granted'){ lbPushRegister(false).then(() => { if(isAdmin) renderAdminPush(); }); return; }
     if(Notification.permission!=='default' || document.getElementById('lb-push-btn')) return;
+    if(isAdmin) return; // professor: o botão fica no cartão "Avisos no celular" do início do painel
     const b = document.createElement('button'); b.id='lb-push-btn'; b.className='btn-gold';
     b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:90;padding:12px 20px;border-radius:14px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.6)';
     b.textContent='🔔 Ativar avisos no celular';
@@ -3806,11 +3834,11 @@ window.adminGo = adminGo;
 function showAdminTab(tab) {
   if(tab === 'resumo') tab = 'inicio';
   const home = tab === 'inicio';
-  ['greet','stats','hub','today'].forEach(k => { const e = document.getElementById('admin-' + k); if(e) e.classList.toggle('hidden', !home); });
+  ['greet','push','stats','hub','today'].forEach(k => { const e = document.getElementById('admin-' + k); if(e) e.classList.toggle('hidden', !home); });
   const scr = document.getElementById('screen-admin'); if(scr) scr.classList.toggle('in-sec', !home);
   const back = document.getElementById('admin-back'); if(back) back.classList.toggle('hidden', home);
   const bt = document.getElementById('admin-bar-title'); if(bt) bt.textContent = home ? 'PAINEL' : (ADMIN_TITLES[tab] || '');
-  if(home) renderAdminHub();
+  if(home) { renderAdminHub(); try { renderAdminPush(); } catch(e){} }
   try { window.scrollTo(0, 0); } catch(e){}
   ['inicio','ranking','clientes','agenda','treinos','acomp','nutri','weekly','feed','chat','msgs'].forEach(t => {
     const el = document.getElementById('atab-'+t);
@@ -4899,9 +4927,9 @@ function saveCustomPhrase() {
 window.saveCustomPhrase = saveCustomPhrase;
 
 </script>
-<script type="module" src="treinos.js?v=31"></script>
+<script type="module" src="treinos.js?v=32"></script>
 <script type="module" src="ficha.js?v=14"></script>
-<script type="module" src="painelaluno.js?v=14"></script>
+<script type="module" src="painelaluno.js?v=15"></script>
 <script type="module" src="extras.js?v=20"></script>
 <script src="nav.js?v=2"></script>
 </body>

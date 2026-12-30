@@ -926,8 +926,8 @@ function assignModal(id) {
       for (const uid of uids) {
         const plan = (await LB().get('plans', uid)) || { routines: [] };
         const rs = (plan.routines || []).filter(x => x.rid !== r.id);
-        rs.push({ rid: r.id, name: r.name, goal: r.goal || '', level: r.level || '', notes: r.notes || '', validFrom: today, validTo: addDays(today, days), workouts: r.workouts });
-        await LB().set('plans', uid, { routines: rs, updatedAt: Date.now() });
+        rs.push({ rid: r.id, name: r.name, goal: r.goal || '', level: r.level || '', notes: r.notes || '', validFrom: today, validTo: addDays(today, days), hidden: false, autoArchive: true, archived: false, workouts: r.workouts });
+        await LB().set('plans', uid, { routines: rs, cardio: plan.cardio || [], updatedAt: Date.now() });
       }
       closeModal(); LB().toast('Rotina atribuída a ' + uids.length + ' aluno' + (uids.length > 1 ? 's' : ''));
     } catch (e) { btn.disabled = false; btn.textContent = 'Atribuir'; LB().toast('Não foi possível atribuir'); }

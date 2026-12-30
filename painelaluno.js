@@ -83,6 +83,15 @@ async function open(u) {
     P.diet = diet || null; P.dietLoaded = true;
     P.plan = { routines: (plan && plan.routines) || [], cardio: (plan && plan.cardio) || [] };
     P.logs = logs; P.notes = (notes && notes.items) || []; P.loaded = true;
+    // auto-arquivamento: rotina vencida com autoArchive (padrão = sim) vai para Arquivadas
+    if (plan) {
+      const t = today(); let mudou = false;
+      P.plan.routines = P.plan.routines.map(r => {
+        if (r && r.autoArchive !== false && !r.archived && r.validTo && r.validTo < t) { mudou = true; return { ...r, archived: true }; }
+        return r;
+      });
+      if (mudou) savePlan().catch(() => {});
+    }
   } catch (e) { /* mostra vazio */ }
   render();
 }
@@ -179,7 +188,7 @@ function infoForm(r) {
       <div class="tr-field"><label>Nível</label><select data-b="level">${['', 'Iniciante', 'Intermediário', 'Avançado'].map(x => `<option ${r.level === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
     <div class="tr-row"><div class="tr-field"><label>Início</label><input type="date" data-b="validFrom" value="${esc(r.validFrom || '')}"></div><div class="tr-field"><label>Fim</label><input type="date" data-b="validTo" value="${esc(r.validTo || '')}"></div></div>
     <div class="tr-row"><div class="tr-field"><label>Mostrar para o aluno</label><select data-b="hidden"><option value="no" ${!r.hidden ? 'selected' : ''}>Sempre (dentro das datas)</option><option value="yes" ${r.hidden ? 'selected' : ''}>Não mostrar</option></select></div>
-      <div class="tr-field"><label>Arquivar automaticamente</label><select data-b="autoArchive"><option value="no" ${!r.autoArchive ? 'selected' : ''}>Não</option><option value="yes" ${r.autoArchive ? 'selected' : ''}>Sim, ao vencer</option></select></div></div>
+      <div class="tr-field"><label>Arquivar automaticamente</label><select data-b="autoArchive"><option value="no" ${r.autoArchive === false ? 'selected' : ''}>Não</option><option value="yes" ${r.autoArchive !== false ? 'selected' : ''}>Sim, ao vencer</option></select></div></div>
     <div class="tr-field"><label>Orientações gerais da rotina (o aluno vê)</label><textarea data-b="notes" placeholder="Aquecimento, cadência, descanso...">${esc(r.notes)}</textarea></div></div>`;
 }
 
@@ -192,7 +201,7 @@ function vRoutine() {
       ${r.goal || r.level ? `<div class="pa-sub">${esc([r.goal, r.level].filter(Boolean).join(' | '))}</div>` : ''}</div>
       <button class="tr-btn sm" data-pa="infoToggle">${open && !r._new ? 'Fechar' : 'Editar dados'}</button></div>
       <div class="pa-kv"><b>Mostrar para o aluno:</b> ${r.hidden ? 'Não mostrar' : 'Sempre'}</div>
-      <div class="pa-kv"><b>Arquivar automaticamente:</b> ${r.autoArchive ? 'Sim, ao vencer' : 'Não'}</div>
+      <div class="pa-kv"><b>Arquivar automaticamente:</b> ${r.autoArchive !== false ? 'Sim, ao vencer' : 'Não'}</div>
       ${open ? infoForm(r) : ''}</div>
     <div class="tr-row" style="margin:10px 0"><button class="tr-btn ${P.reorder ? 'solid' : ''}" data-pa="reorder">Reordenar treinos</button><button class="tr-btn solid" data-pa="addW">+ Adicionar treino</button></div>`;
   h += (r.workouts || []).map((w, wi) => `<div class="tr-box pa-wc" data-pa="openW" data-w="${wi}">
@@ -252,7 +261,7 @@ function onInput(e) { const b = e.target.dataset && e.target.dataset.b; if (b &&
 function cleanRoutine(r) {
   return {
     rid: r.rid, name: String(r.name || '').trim(), goal: String(r.goal || '').trim(), level: r.level || '', notes: String(r.notes || '').trim(),
-    validFrom: r.validFrom || today(), validTo: r.validTo || addDays(today(), 30), hidden: !!r.hidden, autoArchive: !!r.autoArchive, archived: !!r.archived,
+    validFrom: r.validFrom || today(), validTo: r.validTo || addDays(today(), 30), hidden: !!r.hidden, autoArchive: r.autoArchive !== false, archived: !!r.archived,
     workouts: (r.workouts || []).map(w => ({
       id: w.id, name: String(w.name || '').trim() || 'Treino', desc: String(w.desc || '').trim(),
       exercises: (w.exercises || []).map((x, i, a) => ({ id: x.id, n: x.n, g: x.g || '', series: String(x.series || '').trim(), carga: String(x.carga || '').trim(), descanso: parseInt(x.descanso, 10) || 0, notas: String(x.notas || '').trim(), tec: Array.isArray(x.tec) ? x.tec : [], cad: String(x.cad || '').trim(), bi: !!x.bi && i < a.length - 1, ...(x.alt ? { alt: x.alt } : {}) }))
@@ -722,13 +731,13 @@ async function onClick(e) {
   if (a === 'dUp') return dietUpload();
   if (a === 'dDel') return dietDelete();
   if (a === 'toggleArch') { P.showArch = !P.showArch; return render(); }
-  if (a === 'newR') { const t = today(); P.edit = { _new: true, rid: uid8() + uid8(), name: '', goal: '', level: '', notes: '', validFrom: t, validTo: addDays(t, 30), hidden: false, autoArchive: false, workouts: [newWorkout(1)] }; P.wi = null; P.infoOpen = true; P.reorder = false; P.exOpen = {}; P.fresh = true; return render(); }
+  if (a === 'newR') { const t = today(); P.edit = { _new: true, rid: uid8() + uid8(), name: '', goal: '', level: '', notes: '', validFrom: t, validTo: addDays(t, 30), hidden: false, autoArchive: true, workouts: [newWorkout(1)] }; P.wi = null; P.infoOpen = true; P.reorder = false; P.exOpen = {}; P.fresh = true; return render(); }
   if (a === 'openR') { P.edit = JSON.parse(JSON.stringify(P.plan.routines[i])); P.edit.workouts = P.edit.workouts || []; P.wi = null; P.infoOpen = false; P.reorder = false; P.exOpen = {}; P.fresh = true; return render(); }
   if (a === 'cancelEdit') { P.edit = null; P.wi = null; P.infoOpen = false; P.fresh = true; return render(); }
   if (a === 'fromLib') return fromLibrary();
   if (a === 'cloneR') {
     const c = JSON.parse(JSON.stringify(P.plan.routines[i])); const t = today();
-    c.rid = uid8() + uid8(); c.name = c.name + ' (cópia)'; c.archived = false; c.validFrom = t; c.validTo = addDays(t, 30); c.workouts.forEach(w => { w.id = uid8(); });
+    c.rid = uid8() + uid8(); c.name = c.name + ' (cópia)'; c.archived = false; c.autoArchive = c.autoArchive !== false; c.validFrom = t; c.validTo = addDays(t, 30); c.workouts.forEach(w => { w.id = uid8(); });
     try { P.plan.routines = [...P.plan.routines, c]; await savePlan(); render(); LB().toast('Rotina clonada'); } catch (er) { LB().toast('Não foi possível clonar'); }
     return;
   }
