@@ -67,7 +67,7 @@ function volumeResumo(w) {
 async function open(u) {
   if (!u || !u.uid) return;
   closePanel();
-  Object.assign(P, { u, plan: { routines: [], cardio: [] }, logs: [], notes: [], tab: 'menu', ri: -1, edit: null, showArch: false, loaded: false, diet: null, dietLoaded: false, wi: null, exOpen: {}, infoOpen: false, reorder: false, descOpen: false });
+  Object.assign(P, { u, plan: { routines: [], cardio: [] }, logs: [], notes: [], tab: 'menu', ri: -1, edit: null, showArch: false, loaded: false, diet: null, dietLoaded: false, pays: null, wi: null, exOpen: {}, infoOpen: false, reorder: false, descOpen: false });
   ov = document.createElement('div');
   ov.className = 'lbs'; ov.style.zIndex = 6700;
   ov.innerHTML = '<div class="lbs-in"><div class="tr-empty">Carregando painel do aluno...</div></div>';
@@ -96,7 +96,7 @@ function engagement() {
   return { last, avg, risk, total: logs.length };
 }
 
-const VIEW_TITLES = { treinos: 'Treinos', aerobico: 'Aeróbico', freq: 'Frequência', notas: 'Anotações', avisos: 'Avisar o aluno', dieta: 'Dieta' };
+const VIEW_TITLES = { treinos: 'Treinos', aerobico: 'Aeróbico', freq: 'Frequência', notas: 'Anotações', avisos: 'Avisar o aluno', dieta: 'Dieta', pag: 'Pagamentos' };
 function pillsHtml(en) {
   return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px">${pill(en.risk ? ['Em risco', 'red'] : ['Engajado', 'green'])}<span class="tr-pill" style="margin:0">Último treino: ${en.last == null ? 'nunca' : en.last === 0 ? 'hoje' : 'há ' + en.last + ' dia' + (en.last > 1 ? 's' : '')}</span><span class="tr-pill" style="margin:0">Média: ${en.avg}x/semana</span></div>`;
 }
@@ -120,6 +120,9 @@ function vMenu(en) {
     <div class="hub-sec">Alimentação</div><div class="hub-grid">
       ${T('dieta', 'utensils', 'Dieta', P.diet ? 'Protocolo anexado' : 'Anexar o PDF da dieta')}
     </div>
+    <div class="hub-sec">Financeiro</div><div class="hub-grid">
+      ${T('pag', 'wallet', 'Pagamentos', isDate(P.u.planEnd) ? 'Plano vence ' + fmtDate(P.u.planEnd) : 'Registrar e histórico')}
+    </div>
     <div class="hub-sec">Outros</div><div class="hub-grid">
       ${T('notas', 'file', 'Anotações', P.notes.length ? P.notes.length + ' anotaç' + (P.notes.length > 1 ? 'ões' : 'ão') : 'Só você vê')}
       ${T('wa', 'wa', 'WhatsApp', 'Conversar com o aluno')}
@@ -141,6 +144,7 @@ function render() {
     else if (P.tab === 'notas') h += vNotas();
     else if (P.tab === 'avisos') h += vAvisos();
     else if (P.tab === 'dieta') h += vDieta();
+    else if (P.tab === 'pag') h += vPag();
   }
   const y = ov.scrollTop;
   ov.innerHTML = `<div class="lbs-in">${h}</div>`;
@@ -519,6 +523,177 @@ function vWaBtns() {
     + B('idle', 'Aluno parado (sem treinar)', 'Chama de volta para o foco', dAttr('idle', '', ''));
 }
 
+// ----------------------------------------------------------------- pagamentos (só o professor; o aluno nunca vê valores)
+// payments/{uid_timestamp} = { uid, name, plan, days, amount, paidAt, method, note, prevEnd, newEnd, startFrom, createdAt }
+const PLANOS = [['mensal', 'Mensal', 30], ['trimestral', 'Trimestral', 90], ['semestral', 'Semestral', 180], ['anual', 'Anual', 365], ['outro', 'Outro', 0]];
+const FORMAS = ['Pix', 'Cartão', 'Dinheiro', 'Transferência', 'Outro'];
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const isDate = k => /^\d{4}-\d{2}-\d{2}$/.test(String(k || ''));
+// contas de data em UTC ao meio-dia: não erra por fuso nem por horário de verão
+const addDaysUTC = (k, n) => { const d = new Date(k + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const diffUTC = (a, b) => Math.round((new Date(a + 'T12:00:00Z') - new Date(b + 'T12:00:00Z')) / 86400000);
+const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+// aceita "600", "600,00", "1.200,50", "R$ 600" e "600.50"
+function parseBRL(s) {
+  let t = String(s || '').replace(/[^\d.,]/g, '');
+  if (!t) return NaN;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  const n = Math.round(parseFloat(t) * 100) / 100;
+  return isFinite(n) ? n : NaN;
+}
+const payOrder = (a, b) => String(b.paidAt || '').localeCompare(String(a.paidAt || '')) || (b.createdAt || 0) - (a.createdAt || 0);
+const payLine = p => [fmtDate(p.paidAt), p.plan, brl(p.amount), p.method].filter(Boolean).map(esc).join(' · ');
+// novo vencimento: ativo soma ao vencimento; vencido deixa escolher; sem vencimento conta da data do pagamento
+function calcEnd(prev, paidAt, days, from) {
+  if (!isDate(paidAt) || !(days > 0)) return null;
+  if (!isDate(prev)) return { mode: 'novo', base: paidAt, end: addDaysUTC(paidAt, days), late: 0 };
+  if (prev >= paidAt) return { mode: 'ativo', base: prev, end: addDaysUTC(prev, days), late: 0 };
+  const late = diffUTC(paidAt, prev), f = from === 'pagamento' ? 'pagamento' : 'vencimento', base = f === 'pagamento' ? paidAt : prev;
+  return { mode: f, base, end: addDaysUTC(base, days), late, expired: true };
+}
+
+async function loadPays() {
+  try { P.pays = (await LB().listWhere('payments', 'uid', P.u.uid)).sort(payOrder); } catch (e) { P.pays = P.pays || []; LB().toast('Não foi possível carregar os pagamentos'); }
+}
+function vPag() {
+  const u = P.u, t = today(), pe = isDate(u.planEnd) ? u.planEnd : '';
+  const n = pe ? diffUTC(pe, t) : null;
+  const st = !pe ? 'sem data cadastrada' : n < 0 ? 'venceu há ' + (-n) + (n === -1 ? ' dia' : ' dias') : n === 0 ? 'vence hoje' : 'faltam ' + n + (n === 1 ? ' dia' : ' dias');
+  let h = `<div class="tr-box"><div class="pa-kv" style="margin-top:0"><b>Vencimento do plano:</b> ${pe ? fmtDate(pe) : '—'} <span style="color:${n != null && n < 0 ? COLOR.red : 'inherit'}">(${st})</span></div>
+    <button class="tr-btn solid tr-fin" data-pa="payNew" style="margin-top:12px">+ Registrar pagamento</button>
+    <div class="pa-sub" style="margin-top:8px">Ao registrar, o vencimento do plano é atualizado sozinho. Os valores ficam só para você; o aluno não vê.</div></div>
+    <div class="tr-section-title">Histórico de pagamentos</div>`;
+  if (P.pays == null) return h + '<div class="tr-empty">Carregando...</div>';
+  if (!P.pays.length) return h + '<div class="tr-empty">Nenhum pagamento registrado para este aluno.</div>';
+  h += P.pays.map(p => `<div class="tr-box"><div class="pa-wh"><div style="min-width:0"><b style="font-size:14px">${payLine(p)}</b>
+      <div class="pa-sub">vence ${esc(fmtDate(p.newEnd))}${p.startFrom === 'pagamento' ? ' · contado da data do pagamento' : p.startFrom === 'vencimento' ? ' · contado do vencimento' : ''}</div>
+      ${p.note ? `<div class="pa-sub">${esc(p.note)}</div>` : ''}</div>
+      <button class="tr-btn sm danger" data-pa="payDel" data-id="${esc(p.id)}">Excluir</button></div></div>`).join('');
+  return h;
+}
+
+// formulário: aberto pelo painel do aluno ou pelo cadastro (LBP.pay(user))
+async function payForm(u, onSaved) {
+  if (!u || !u.uid) return;
+  const S = { prev: isDate(u.planEnd) ? u.planEnd : '', from: 'vencimento', busy: false };
+  const o = pop(`<h3 style="margin-bottom:4px">Registrar pagamento</h3><div class="pa-sub" style="margin:0 0 14px">${esc(u.name || '')}</div>
+    <div class="tr-field"><label>Plano</label><select id="pg-plan"><option value="">Escolha o plano</option>${PLANOS.map(([k, n, d]) => `<option value="${k}">${n}${d ? ' (' + d + ' dias)' : ' (digitar os dias)'}</option>`).join('')}</select></div>
+    <div class="tr-field" id="pg-days-w" style="display:none"><label>Número de dias</label><input id="pg-days" type="number" inputmode="numeric" min="1" max="3650" placeholder="Ex.: 45"></div>
+    <div class="tr-row"><div class="tr-field"><label>Valor pago (R$)</label><input id="pg-amt" inputmode="decimal" placeholder="600,00" autocomplete="off"></div>
+      <div class="tr-field"><label>Data do pagamento</label><input id="pg-date" type="date" value="${esc(today())}"></div></div>
+    <div class="tr-field"><label>Forma de pagamento (opcional)</label><select id="pg-met"><option value="">Não informar</option>${FORMAS.map(f => `<option>${f}</option>`).join('')}</select></div>
+    <div class="tr-field"><label>Observação (opcional)</label><input id="pg-note" maxlength="300" placeholder="Ex.: pagou em duas vezes"></div>
+    <div class="tr-box" id="pg-calc" style="margin:12px 0"></div>
+    <button class="tr-btn solid tr-fin" id="pg-ok">Salvar pagamento</button>`);
+  const q = s => o.querySelector(s);
+  const days = () => { const k = q('#pg-plan').value, p = PLANOS.find(x => x[0] === k); if (!p) return 0; return p[2] || (parseInt(q('#pg-days').value, 10) || 0); };
+  const paint = () => {
+    q('#pg-days-w').style.display = q('#pg-plan').value === 'outro' ? '' : 'none';
+    const box = q('#pg-calc'), paid = q('#pg-date').value, d = days();
+    if (!q('#pg-plan').value) { box.innerHTML = '<div class="pa-sub" style="margin:0">Escolha o plano para ver o novo vencimento.</div>'; return; }
+    if (!(d > 0)) { box.innerHTML = '<div class="pa-sub" style="margin:0">Digite o número de dias do plano.</div>'; return; }
+    if (!isDate(paid)) { box.innerHTML = '<div class="pa-sub" style="margin:0">Informe a data do pagamento.</div>'; return; }
+    const c = calcEnd(S.prev, paid, d, S.from);
+    let h = '';
+    if (c.expired) h += `<div style="font-size:13px;margin-bottom:8px"><b style="color:${COLOR.red}">Plano vencido em ${fmtDate(S.prev)}</b> · ${c.late} ${c.late === 1 ? 'dia' : 'dias'} de atraso até o pagamento</div>
+      <div style="font-size:12px;margin-bottom:6px">De onde contar os ${d} dias?</div>
+      <button type="button" class="tr-btn ${S.from === 'vencimento' ? 'solid' : ''}" data-from="vencimento" style="width:100%;text-align:left;margin-bottom:6px">${S.from === 'vencimento' ? '● ' : '○ '}A partir do vencimento (não perder os dias de atraso)</button>
+      <button type="button" class="tr-btn ${S.from === 'pagamento' ? 'solid' : ''}" data-from="pagamento" style="width:100%;text-align:left;margin-bottom:10px">${S.from === 'pagamento' ? '● ' : '○ '}A partir da data do pagamento</button>`;
+    else if (c.mode === 'ativo') h += `<div class="pa-sub" style="margin:0 0 6px">Plano em dia: os ${d} dias são somados ao vencimento atual.</div>`;
+    else h += `<div class="pa-sub" style="margin:0 0 6px">Aluno sem vencimento cadastrado: os ${d} dias contam da data do pagamento.</div>`;
+    h += `<div style="font-size:14px">Vencimento atual: <b>${S.prev ? fmtDate(S.prev) : 'sem data'}</b> → Novo vencimento: <b>${fmtDate(c.end)}</b></div>`;
+    box.innerHTML = h;
+  };
+  o.addEventListener('input', paint); o.addEventListener('change', paint);
+  o.addEventListener('click', e => { const f = e.target.closest('[data-from]'); if (f) { S.from = f.dataset.from; paint(); } });
+  paint();
+  // confere o vencimento mais recente no banco (o cadastro aberto pode estar desatualizado)
+  LB().get('users', u.uid).then(fr => { if (fr && isDate(fr.planEnd) && fr.planEnd !== S.prev) { S.prev = fr.planEnd; paint(); } else if (fr && !isDate(fr.planEnd) && S.prev) { S.prev = ''; paint(); } }).catch(() => {});
+  q('#pg-ok').onclick = async () => {
+    if (S.busy) return;
+    const k = q('#pg-plan').value, p = PLANOS.find(x => x[0] === k), d = days(), paid = q('#pg-date').value, amount = parseBRL(q('#pg-amt').value);
+    if (!p) return LB().toast('Escolha o plano');
+    if (!(d > 0 && d <= 3650)) return LB().toast('Digite o número de dias (1 a 3650)');
+    if (!(amount > 0)) return LB().toast('Informe o valor pago (ex.: 600 ou 600,00)');
+    if (!isDate(paid)) return LB().toast('Informe a data do pagamento');
+    const c = calcEnd(S.prev, paid, d, S.from), now = Date.now(), id = u.uid + '_' + now;
+    const rec = { uid: u.uid, name: u.name || '', plan: p[2] ? p[1] : 'Outro (' + d + ' dias)', days: d, amount, paidAt: paid, method: q('#pg-met').value || '', note: q('#pg-note').value.trim(), prevEnd: S.prev || '', newEnd: c.end, startFrom: c.mode, createdAt: now };
+    const btn = q('#pg-ok'); S.busy = true; btn.disabled = true; btn.textContent = 'Salvando...';
+    try {
+      await LB().set('payments', id, rec);
+      try { await LB().upd('users', u.uid, { planEnd: c.end }); }
+      catch (er) { await LB().del('payments', id).catch(() => {}); throw er; }
+    } catch (er) { S.busy = false; btn.disabled = false; btn.textContent = 'Salvar pagamento'; return LB().toast('Erro ao salvar: ' + (er.code || er.message)); }
+    u.planEnd = c.end;
+    const mu = window.modalUser && window.modalUser();
+    if (mu && mu.uid === u.uid) { mu.planEnd = c.end; const inp = document.getElementById('plan-end-input'); if (inp) inp.value = c.end; }
+    o.remove();
+    LB().toast('Pagamento registrado · novo vencimento ' + fmtDate(c.end));
+    if (onSaved) onSaved({ id, ...rec });
+    finRefresh();
+  };
+}
+// excluir lançamento: confirmação no próprio app; o vencimento não muda
+function payDelete(p, onDone) {
+  const o = pop(`<h3 style="margin-bottom:10px">Excluir lançamento?</h3>
+    <div class="tr-box"><b style="font-size:14px">${payLine(p)}</b><div class="pa-sub">${esc(p.name || '')} · vence ${esc(fmtDate(p.newEnd))}</div></div>
+    <p style="font-size:13px;margin:10px 0 14px">O vencimento do plano <b>não</b> volta sozinho. Se precisar, ajuste a data em "Vencimento do plano" no cadastro do aluno.</p>
+    <div class="tr-row"><button class="tr-btn" data-x="1">Cancelar</button><button class="tr-btn danger" id="pg-del-ok">Excluir</button></div>`);
+  o.querySelector('#pg-del-ok').onclick = async ev => {
+    ev.target.disabled = true;
+    try { await LB().del('payments', p.id); o.remove(); LB().toast('Lançamento excluído'); if (onDone) onDone(); finRefresh(); }
+    catch (er) { ev.target.disabled = false; LB().toast('Não foi possível excluir'); }
+  };
+}
+
+// resumo financeiro do professor: total do mês, quantidade e lançamentos
+const FIN = { ov: null, month: '', all: null };
+const monthAdd = (m, n) => { const [y, mm] = m.split('-').map(Number), d = new Date(Date.UTC(y, mm - 1 + n, 15)); return d.toISOString().slice(0, 7); };
+async function finLoad() { try { FIN.all = (await LB().list('payments')).sort(payOrder); } catch (e) { FIN.all = []; LB().toast('Não foi possível carregar os pagamentos'); } }
+function finRefresh() { if (FIN.ov) finLoad().then(finRender); }
+function finRender() {
+  if (!FIN.ov) return;
+  const m = FIN.month, [y, mm] = m.split('-');
+  const list = (FIN.all || []).filter(p => String(p.paidAt || '').slice(0, 7) === m);
+  const total = list.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  const by = {}; list.forEach(p => { const k = p.method || 'Não informado'; by[k] = (by[k] || 0) + (Number(p.amount) || 0); });
+  let h = `<div class="back-link" data-fn="close">${ic('chev-l')}Voltar</div>
+    <div class="lux-kicker">Financeiro</div><div class="lux-title">Pagamentos <em>recebidos</em></div>
+    <div class="pa-nav"><button class="tr-btn sm" data-fn="prev">‹ Anterior</button><b>${MESES[+mm - 1]} de ${y}</b><button class="tr-btn sm" data-fn="next">Próximo ›</button></div>
+    <div class="tr-box"><div style="font-size:12px;letter-spacing:.1em;text-transform:uppercase">Total recebido no mês</div>
+      <div style="font-size:26px;font-weight:700;margin-top:4px">${brl(total)}</div>
+      <div class="pa-sub">${list.length} ${list.length === 1 ? 'pagamento' : 'pagamentos'}${Object.keys(by).length ? ' · ' + Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => esc(k) + ' ' + brl(v)).join(' · ') : ''}</div></div>
+    <div class="tr-section-title">Lançamentos do mês</div>`;
+  if (FIN.all == null) h += '<div class="tr-empty">Carregando...</div>';
+  else if (!list.length) h += '<div class="tr-empty">Nenhum pagamento registrado neste mês.</div>';
+  else h += list.map(p => `<div class="tr-box"><div class="pa-wh"><div style="min-width:0"><b style="font-size:14px">${esc(p.name || 'Aluno')}</b>
+      <div class="pa-sub">${payLine(p)} · vence ${esc(fmtDate(p.newEnd))}</div>${p.note ? `<div class="pa-sub">${esc(p.note)}</div>` : ''}</div>
+      <div class="pa-wr"><button class="tr-btn sm" data-fn="aluno" data-uid="${esc(p.uid)}">Aluno</button><button class="tr-btn sm danger" data-fn="del" data-id="${esc(p.id)}">Excluir</button></div></div></div>`).join('');
+  FIN.ov.innerHTML = `<div class="lbs-in">${h}</div>`;
+}
+async function finance() {
+  if (FIN.ov) FIN.ov.remove();
+  FIN.month = today().slice(0, 7); FIN.all = null;
+  const o = FIN.ov = document.createElement('div');
+  o.className = 'lbs'; o.style.zIndex = 6600;
+  o.addEventListener('click', async e => {
+    const b = e.target.closest('[data-fn]'); if (!b) return;
+    const a = b.dataset.fn;
+    if (a === 'close') { o.remove(); FIN.ov = null; document.body.style.overflow = ''; return; }
+    if (a === 'prev' || a === 'next') { FIN.month = monthAdd(FIN.month, a === 'prev' ? -1 : 1); o.scrollTop = 0; return finRender(); }
+    if (a === 'del') { const p = (FIN.all || []).find(x => x.id === b.dataset.id); if (p) payDelete(p); return; }
+    if (a === 'aluno') { try { const u = await LB().get('users', b.dataset.uid); if (!u) return LB().toast('Aluno não encontrado'); openPag({ uid: b.dataset.uid, ...u }); } catch (er) { LB().toast('Não foi possível abrir o aluno'); } }
+  });
+  document.body.appendChild(o); document.body.style.overflow = 'hidden';
+  finRender(); await finLoad(); finRender();
+}
+// abre o painel do aluno direto em Pagamentos
+async function openPag(u) {
+  await open(u); if (!ov) return;
+  P.tab = 'pag'; P.fresh = true; render(); await loadPays(); if (P.tab === 'pag') render();
+}
+
 // menu de opções (⋯): repassa o clique para o tratador principal
 function menuPop(title, items, wi, ei) {
   const o = pop(`<h3 style="margin-bottom:12px">${esc(title)}</h3>` + items.map(([t, act, cls]) => `<button class="tr-btn ${cls || ''} tr-fin" style="margin-bottom:8px" data-pa="${act}" data-w="${wi}"${ei != null ? ` data-e="${ei}"` : ''}>${esc(t)}</button>`).join(''));
@@ -537,8 +712,12 @@ async function onClick(e) {
     if (v === 'wa') return window.LBX && window.LBX.waOpen(P.u);
     P.tab = v; P.edit = null; P.wi = null; P.fresh = true; render();
     if (v === 'dieta') { P.dietLoaded = false; await loadDiet(); if (P.tab === 'dieta') render(); }
+    if (v === 'pag') { await loadPays(); if (P.tab === 'pag') render(); }
     return;
   }
+  // pagamentos (só o professor)
+  if (a === 'payNew') return payForm(P.u, rec => { P.pays = [rec, ...(P.pays || [])].sort(payOrder); if (P.tab === 'pag') render(); });
+  if (a === 'payDel') { const p = (P.pays || []).find(x => x.id === b.dataset.id); if (p) payDelete(p, () => { P.pays = P.pays.filter(x => x.id !== p.id); if (P.tab === 'pag') render(); }); return; }
   if (a === 'dOpen') { try { window.open(URL.createObjectURL(await dietPdf()), '_blank'); } catch (er) { LB().toast('Não foi possível abrir'); } return; }
   if (a === 'dUp') return dietUpload();
   if (a === 'dDel') return dietDelete();
@@ -609,4 +788,4 @@ async function onClick(e) {
   if (a === 'notice') return window.sendNotice && window.sendNotice(b.dataset.k);
 }
 
-window.LBP = { open };
+window.LBP = { open, pay: (u, cb) => payForm(u, cb), finance, openPag };

@@ -1119,6 +1119,7 @@ figcaption{font-size:10px;color:var(--gray);margin-top:4px;text-align:center;let
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-wa" viewBox="0 0 24 24"><path d="M4 20l1.2-4.1A8 8 0 1 1 8.2 19Z"/><path d="M9 9c.3 2.6 2.4 4.7 5.5 5.5l1.2-1.2-1.8-1-.8.7c-.9-.4-1.7-1.2-2.1-2.1l.7-.8-1-1.8Z"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5H5.5A1.5 1.5 0 0 1 4 18.5Z"/><path d="M4 7.5 15.5 4.5v3"/><path d="M15.5 13.5h4.5"/><circle cx="16.5" cy="13.5" r=".6"/></symbol>
 </svg>
 
 <div class="toast" id="toast"></div>
@@ -3652,6 +3653,7 @@ async function openStudentModal(uid) {
     + '<div class="modal-stat"><span class="modal-stat-label">Ultimo peso</span><span class="modal-stat-value">' + (u.weightHistory&&u.weightHistory.length>0 ? u.weightHistory[u.weightHistory.length-1].weight+'kg' : '-') + '</span></div>'
     + '<div class="modal-stat"><span class="modal-stat-label">Status</span><span class="modal-stat-value" style="color:' + (isPending?'#f5a623':isBlocked?'#e53935':'#4caf50') + '">' + (isPending?'Pendente':isBlocked?'Bloqueado':'Ativo') + '</span></div>'
     + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">Vencimento do plano</span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="plan-end-input" value="' + (u.planEnd||'') + '" class="lb-in"></span></div>'
+    + '<div style="display:flex;gap:8px;margin:8px 0 4px"><button onclick="LBP.pay(window.modalUser())" class="btn-gold" style="flex:1;padding:11px;font-size:13px">Registrar pagamento</button><button onclick="LBP.openPag(window.modalUser())" class="btn-gold" style="flex:1;padding:11px;font-size:13px">Histórico de pagamentos</button></div>'
     + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">Trocar treino em</span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="swap-input" value="' + (u.treinoTrocaEm||'') + '" class="lb-in"></span></div>'
     + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">Lembrete do feedback semanal (domingo)</span><span><input type="checkbox" id="fbsem-input" ' + (u.feedbackSemanal ? 'checked ' : '') + 'style="width:22px;height:22px;accent-color:var(--gold)"></span></div>'
     + '<div class="modal-stat" style="align-items:center"><span class="modal-stat-label">Atualização do físico em</span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="fisico-input" value="' + (u.fisicoEm||'') + '" class="lb-in"></span></div>'
@@ -3781,7 +3783,7 @@ function renderAdminRank() {
 window.renderAdminRank = renderAdminRank;
 const ADMIN_TITLES = {clientes:'Clientes', ranking:'Ranking', agenda:'Compromissos', treinos:'Treinos', acomp:'Acompanhamento', nutri:'Nutrição', weekly:'Relatório semanal', feed:'Feed do time', chat:'Chat do time', msgs:'Mensagens'};
 const ADMIN_TILES = [
-  ['Gestão', [['clientes','user','Clientes','Alunos, aprovações e ficha','pend'], ['ranking','trophy','Ranking','Mês, geral e campeões'], ['agenda','calendar','Compromissos','Dia, semana, mês e fixos'], ['notif','bell','Notificações','O que há de novo','notif']]],
+  ['Gestão', [['clientes','user','Clientes','Alunos, aprovações e ficha','pend'], ['ranking','trophy','Ranking','Mês, geral e campeões'], ['agenda','calendar','Compromissos','Dia, semana, mês e fixos'], ['notif','bell','Notificações','O que há de novo','notif'], ['pagamentos','wallet','Pagamentos','Recebidos no mês']]],
   ['Treino e acompanhamento', [['treinos','dumbbell','Treinos','Rotinas e feedbacks','treinos'], ['exerc','list','Exercícios','Biblioteca completa'], ['acomp','pulse','Acompanhamento','Feedback semanal e vencimentos','acomp'], ['nutri','utensils','Nutrição','Protocolos em PDF'], ['weekly','file','Relatório semanal','Quem treinou e quem sumiu']]],
   ['Comunidade', [['feed','star','Feed do time','Publicações dos alunos'], ['chat','chat','Chat do time','Conversa do grupo'], ['msgs','send','Mensagens','Enviadas aos alunos']]]
 ];
@@ -3796,6 +3798,7 @@ function renderAdminHub() {
 window.renderAdminHub = renderAdminHub;
 function adminGo(k) {
   if(k === 'notif') { if(window.LBX) LBX.adminNotifs(); return; }
+  if(k === 'pagamentos') { if(window.LBP && LBP.finance) LBP.finance(); return; }
   if(k === 'exerc') { showAdminTab('treinos'); setTimeout(() => { const b = document.querySelector('#admin-treinos-section [data-act="tab"][data-t="exercicios"]'); if(b) b.click(); }, 400); return; }
   showAdminTab(k);
 }
@@ -4898,7 +4901,7 @@ window.saveCustomPhrase = saveCustomPhrase;
 </script>
 <script type="module" src="treinos.js?v=31"></script>
 <script type="module" src="ficha.js?v=14"></script>
-<script type="module" src="painelaluno.js?v=13"></script>
+<script type="module" src="painelaluno.js?v=14"></script>
 <script type="module" src="extras.js?v=20"></script>
 <script src="nav.js?v=2"></script>
 </body>
